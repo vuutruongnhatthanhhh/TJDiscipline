@@ -66,6 +66,34 @@ export function isPastWindowOnDate(
   return now.getTime() > end.getTime();
 }
 
+// Vietnam is UTC+7 year-round (no DST). Client components can just use
+// `new Date()` as-is since the browser already runs in the user's own
+// local time — but server-only code (API routes) runs on whatever
+// timezone the Node process happens to have (often UTC on hosting
+// platforms), which silently shifts every check-in window by hours. These
+// two are for that server-side path only: they pin "today" and "the
+// window for a given time" to Vietnam time regardless of the host's TZ.
+const VN_OFFSET_MS = 7 * 60 * 60_000;
+
+export function vnTodayISO(now: Date = new Date()): string {
+  const shifted = new Date(now.getTime() + VN_OFFSET_MS);
+  const y = shifted.getUTCFullYear();
+  const m = String(shifted.getUTCMonth() + 1).padStart(2, "0");
+  const d = String(shifted.getUTCDate()).padStart(2, "0");
+  return `${y}-${m}-${d}`;
+}
+
+export function vnWindowBounds(time: string, windowMinutes: number, now: Date = new Date()): { start: Date; end: Date } {
+  const [h, m] = time.split(":").map(Number);
+  const shifted = new Date(now.getTime() + VN_OFFSET_MS);
+  const y = shifted.getUTCFullYear();
+  const mo = shifted.getUTCMonth();
+  const d = shifted.getUTCDate();
+  const start = new Date(Date.UTC(y, mo, d, h, m, 0, 0) - VN_OFFSET_MS);
+  const end = new Date(start.getTime() + windowMinutes * 60_000);
+  return { start, end };
+}
+
 export const WEEKDAY_LONG_VI = ["Chủ Nhật", "Thứ Hai", "Thứ Ba", "Thứ Tư", "Thứ Năm", "Thứ Sáu", "Thứ Bảy"];
 export const WEEKDAY_SHORT_VI = ["CN", "Th 2", "Th 3", "Th 4", "Th 5", "Th 6", "Th 7"];
 

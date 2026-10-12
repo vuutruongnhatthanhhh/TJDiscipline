@@ -341,24 +341,35 @@ function ActivePanel({
   onCheckedIn: () => void;
   onToast: (msg: string) => void;
 }) {
+  const [checkingTaskId, setCheckingTaskId] = useState<string | null>(null);
+  const [optimisticKeys, setOptimisticKeys] = useState<Set<string>>(new Set());
+
   const stats = computeGoalStats(goal, creatorTasks, partnerTasks, creatorCheckins, partnerCheckins, now);
   if (!stats) return null;
 
   const myStats = isCreator ? stats.creator : stats.partner;
   const otherStats = isCreator ? stats.partner : stats.creator;
-  const myCheckedDates = new Set((isCreator ? creatorCheckins : partnerCheckins).map((c) => `${c.taskId}:${c.checkDate}`));
+  const myCheckedDates = new Set(
+    [...(isCreator ? creatorCheckins : partnerCheckins).map((c) => `${c.taskId}:${c.checkDate}`), ...optimisticKeys]
+  );
 
   async function handleCheckin(taskId: string) {
+    // Mark it done the instant the click lands — the reload that follows
+    // just syncs the authoritative state in the background, it isn't what
+    // the button is waiting on.
+    setCheckingTaskId(taskId);
     const res = await fetch(`/api/goals/${goal.id}/checkin`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ taskId }),
     });
+    setCheckingTaskId(null);
     if (!res.ok) {
       const data = await res.json().catch(() => ({}));
       onToast(data.error ?? "Có lỗi xảy ra");
       return;
     }
+    setOptimisticKeys((prev) => new Set(prev).add(`${taskId}:${todayDateOf(now)}`));
     onToast("✅ Đã điểm danh việc này!");
     onCheckedIn();
   }
@@ -407,6 +418,7 @@ function ActivePanel({
                     task={task}
                     status={status}
                     penaltyAmount={goal.penaltyAmount}
+                    isSubmitting={checkingTaskId === task.id}
                     onCheckin={() => handleCheckin(task.id)}
                   />
                 );
@@ -445,11 +457,13 @@ function TaskTodayRow({
   task,
   status,
   penaltyAmount,
+  isSubmitting,
   onCheckin,
 }: {
   task: GoalTask;
   status: TaskDayStatus;
   penaltyAmount: number;
+  isSubmitting: boolean;
   onCheckin: () => void;
 }) {
   return (
@@ -467,9 +481,17 @@ function TaskTodayRow({
       {status === "open" && (
         <button
           onClick={onCheckin}
-          className="shrink-0 rounded-full bg-linear-to-br from-primary to-primary-dark px-3 py-1.5 text-xs font-bold text-[#2a1a14] shadow-md shadow-primary/30"
+          disabled={isSubmitting}
+          className="shrink-0 rounded-full bg-linear-to-br from-primary to-primary-dark px-3 py-1.5 text-xs font-bold text-[#2a1a14] shadow-md shadow-primary/30 disabled:opacity-70"
         >
-          Điểm danh
+          {isSubmitting ? (
+            <span className="flex items-center gap-1.5">
+              <span className="h-3 w-3 animate-spin rounded-full border-2 border-[#2a1a14]/30 border-t-[#2a1a14]" />
+              Đang gửi...
+            </span>
+          ) : (
+            "Điểm danh"
+          )}
         </button>
       )}
     </div>

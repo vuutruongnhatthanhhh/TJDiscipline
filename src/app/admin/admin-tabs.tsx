@@ -7,6 +7,7 @@ import clsx from "clsx";
 const TABS = [
   { href: "/admin", label: "🐾 Loài", exact: true },
   { href: "/admin/users", label: "👤 Người dùng", exact: false },
+  { href: "/admin/goals", label: "🎯 Mục tiêu", exact: false },
 ];
 
 export function AdminTabs() {
