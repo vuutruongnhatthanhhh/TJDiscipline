@@ -16,7 +16,7 @@ const body = Nunito({
 
 export const metadata: Metadata = {
   title: "TJDiscipline",
-  description: "Điểm danh dậy sớm mỗi ngày để nuôi lớn thú cưng và cây cảnh đáng yêu của bạn.",
+  description: "Điểm danh dậy sớm và theo dõi việc cần làm mỗi ngày cùng TJDiscipline.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

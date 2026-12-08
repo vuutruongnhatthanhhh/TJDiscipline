@@ -6,7 +6,8 @@ import { usePathname } from "next/navigation";
 import clsx from "clsx";
 
 const TABS = [
-  { href: "/", label: "Điểm danh", icon: "🏡" },
+  { href: "/", label: "Trang chủ", icon: "🏡" },
+  { href: "/check-in", label: "Điểm danh", icon: "☀️" },
   { href: "/pomodoro", label: "Pomodoro", icon: "🍅" },
   { href: "/explore", label: "Khám phá", icon: "🧭" },
   { href: "/goals", label: "Mục tiêu", icon: "🎯" },
@@ -18,7 +19,7 @@ export default function NavBar() {
   const pathname = usePathname();
   const [isMenuOpen, setMenuOpen] = useState(false);
 
-  const isActive = (href: string) => (href === "/" ? pathname === "/" : pathname.startsWith(href));
+  const isActive = (href: string) => pathname === href || pathname.startsWith(`${href}/`);
 
   return (
     <>
@@ -64,6 +65,7 @@ export default function NavBar() {
             <Link
               key={tab.href}
               href={tab.href}
+              aria-current={isActive(tab.href) ? "page" : undefined}
               onClick={() => setMenuOpen(false)}
               className={clsx(
                 "flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm font-semibold transition-colors",
@@ -90,6 +92,7 @@ export default function NavBar() {
           <Link
             key={tab.href}
             href={tab.href}
+            aria-current={isActive(tab.href) ? "page" : undefined}
             className={clsx(
               "flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm font-semibold transition-colors",
               isActive(tab.href) ? "bg-primary/15 text-primary-soft" : "text-text-faint hover:text-text-muted"

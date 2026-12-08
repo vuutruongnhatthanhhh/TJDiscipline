@@ -128,7 +128,7 @@ export default function Dashboard() {
       <header className="flex items-center justify-between">
         <div>
           <p className="text-sm font-medium text-text-muted capitalize">{formatFriendlyDate()}</p>
-          <h1 className="font-display text-2xl font-bold text-text">TJDiscipline</h1>
+          <h1 className="font-display text-2xl font-bold text-text">Điểm danh</h1>
         </div>
         <div className="flex items-center gap-1 rounded-full bg-surface px-3 py-1.5 text-sm font-bold text-gold ring-1 ring-border">
           🔥 {displayStreak}

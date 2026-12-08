@@ -1,0 +1,51 @@
+import Link from "next/link";
+
+const apps = [
+  {
+    href: "/check-in",
+    name: "Điểm danh",
+    description: "Dậy đúng giờ, giữ chuỗi điểm danh và chăm sóc thú cưng của bạn.",
+    icon: "☀️",
+    accent: "border-primary/20 bg-primary/10 text-primary-soft",
+    hover: "hover:border-primary/60",
+  },
+  {
+    href: "/checklist",
+    name: "Checklist",
+    description: "Lên danh sách việc theo ngày và tích lũy tiền thưởng khi hoàn thành.",
+    icon: "✅",
+    accent: "border-mint/20 bg-mint/10 text-mint-soft",
+    hover: "hover:border-mint/60",
+  },
+];
+
+export default function HomePage() {
+  return (
+    <main className="mx-auto min-h-dvh max-w-4xl px-5 py-12 sm:px-8 sm:py-20">
+      <header className="mb-8 sm:mb-10">
+        <h1 className="font-display text-4xl leading-tight font-extrabold tracking-tight text-text sm:text-6xl">
+          TJDiscipline
+        </h1>
+      </header>
+
+      <nav aria-label="Ứng dụng" className="grid gap-4 sm:grid-cols-2">
+        {apps.map((app) => (
+          <Link
+            key={app.href}
+            href={app.href}
+            className={`group flex flex-col items-start rounded-3xl border border-border bg-surface p-6 shadow-lg shadow-black/15 transition-colors focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none sm:p-8 ${app.hover}`}
+          >
+            <span aria-hidden="true" className={`grid size-14 place-items-center rounded-2xl border text-2xl ${app.accent}`}>
+              {app.icon}
+            </span>
+            <div className="mt-6 flex w-full items-center justify-between gap-3">
+              <h2 className="font-display text-2xl font-bold text-text">{app.name}</h2>
+              <span aria-hidden="true" className="text-xl text-text-muted transition-colors group-hover:text-text">→</span>
+            </div>
+            <p className="mt-1 text-sm leading-relaxed text-text-muted">{app.description}</p>
+          </Link>
+        ))}
+      </nav>
+    </main>
+  );
+}
