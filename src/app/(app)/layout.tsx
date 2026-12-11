@@ -1,5 +1,4 @@
 import NavBar from "@/components/NavBar";
-import GameStateLoader from "@/components/GameStateLoader";
 
 export default function AppLayout({ children }: { children: React.ReactNode }) {
   return (
@@ -10,7 +9,6 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
         "md:my-0 md:h-screen md:max-w-none md:flex-row md:rounded-none md:border-0 md:shadow-none",
       ].join(" ")}
     >
-      <GameStateLoader />
       <NavBar />
       <main className="flex-1 overflow-y-auto scrollbar-none pb-6 md:pb-0">{children}</main>
     </div>

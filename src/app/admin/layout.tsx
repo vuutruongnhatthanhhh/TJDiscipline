@@ -21,10 +21,10 @@ export default async function AdminLayout({ children }: { children: React.ReactN
             href="/"
             className="rounded-full bg-primary/15 px-4 py-2 text-sm font-bold text-primary-soft ring-1 ring-primary/30"
           >
-            ☀️ Vào chơi
+            🏡 Trang chủ
           </Link>
           <Link href="/settings" className="rounded-full bg-surface px-4 py-2 text-sm font-bold text-text-muted ring-1 ring-border">
-            ⏰ Cài đặt
+            ⚙️ Cài đặt
           </Link>
         </div>
       </header>

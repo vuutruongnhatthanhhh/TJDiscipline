@@ -5,9 +5,7 @@ import { usePathname } from "next/navigation";
 import clsx from "clsx";
 
 const TABS = [
-  { href: "/admin", label: "🐾 Loài", exact: true },
-  { href: "/admin/users", label: "👤 Người dùng", exact: false },
-  { href: "/admin/goals", label: "🎯 Mục tiêu", exact: false },
+  { href: "/admin/users", label: "👤 Người dùng" },
 ];
 
 export function AdminTabs() {
@@ -16,7 +14,7 @@ export function AdminTabs() {
   return (
     <nav className="flex gap-2">
       {TABS.map((tab) => {
-        const active = tab.exact ? pathname === tab.href : pathname.startsWith(tab.href);
+        const active = pathname.startsWith(tab.href);
         return (
           <Link
             key={tab.href}

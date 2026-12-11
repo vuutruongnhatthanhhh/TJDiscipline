@@ -5,7 +5,7 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
         <div className="mb-8 text-center">
           <p className="font-display text-3xl">🐾🌱</p>
           <h1 className="mt-2 font-display text-2xl font-bold text-text">TJDiscipline</h1>
-          <p className="mt-1 text-sm text-text-muted">Điểm danh dậy sớm mỗi ngày để nuôi lớn thú cưng và cây cảnh của bạn</p>
+          <p className="mt-1 text-sm text-text-muted">Điểm danh mỗi ngày, giữ vững thói quen của bạn</p>
         </div>
         {children}
       </div>

@@ -20,6 +20,18 @@
   --mint: #8fe3c0;
   --mint-soft: #c2f5e1;
 
+  --income: #34d399;
+  --income-soft: #86efac;
+  --income-dark: #059669;
+
+  --expense: #fb7185;
+  --expense-soft: #fda4af;
+  --expense-dark: #e11d48;
+
+  --invest: #f5c667;
+  --invest-soft: #fde3a7;
+  --invest-dark: #c9922d;
+
   --sad: #c9828f;
   --sad-soft: #e3b4bc;
 }
@@ -43,6 +55,18 @@
 
   --color-mint: var(--mint);
   --color-mint-soft: var(--mint-soft);
+
+  --color-income: var(--income);
+  --color-income-soft: var(--income-soft);
+  --color-income-dark: var(--income-dark);
+
+  --color-expense: var(--expense);
+  --color-expense-soft: var(--expense-soft);
+  --color-expense-dark: var(--expense-dark);
+
+  --color-invest: var(--invest);
+  --color-invest-soft: var(--invest-soft);
+  --color-invest-dark: var(--invest-dark);
 
   --color-sad: var(--sad);
   --color-sad-soft: var(--sad-soft);
@@ -82,6 +106,14 @@ body {
 }
 .animate-sparkle {
   animation: float-sparkle 2.4s ease-in-out infinite;
+}
+
+@keyframes rise {
+  0% { transform: translateY(6px); opacity: 0; }
+  100% { transform: translateY(0); opacity: 1; }
+}
+.animate-rise {
+  animation: rise 0.25s ease-out;
 }
 
 .scrollbar-none::-webkit-scrollbar {

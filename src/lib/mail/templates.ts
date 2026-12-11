@@ -20,7 +20,7 @@ export async function sendConfirmEmail(to: string, name: string, confirmUrl: str
   const subject = "Xác nhận tài khoản TJDiscipline";
   const html = await renderTemplate("confirm-email", {
     subject,
-    preheader: "Xác nhận email để bắt đầu nuôi thú cưng và cây cảnh của bạn.",
+    preheader: "Xác nhận email để bắt đầu sử dụng TJDiscipline.",
     name,
     confirmUrl,
     year: new Date().getFullYear(),

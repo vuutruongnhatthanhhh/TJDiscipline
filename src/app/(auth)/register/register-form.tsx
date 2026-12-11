@@ -58,7 +58,7 @@ export function RegisterForm() {
         <h2 className="font-display text-lg font-bold text-text">Đã gửi email xác nhận</h2>
         <p className="text-sm text-text-muted">
           Chúng tôi đã gửi link xác nhận đến <span className="font-bold text-text">{sentTo}</span>. Mở email và
-          nhấn vào link để bắt đầu nuôi thú cưng, cây cảnh của bạn.
+          nhấn vào link để bắt đầu sử dụng.
         </p>
         <Link href="/login" className="text-sm font-bold text-primary-soft">
           Quay lại đăng nhập

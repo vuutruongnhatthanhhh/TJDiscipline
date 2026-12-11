@@ -4,7 +4,7 @@ const apps = [
   {
     href: "/check-in",
     name: "Điểm danh",
-    description: "Dậy đúng giờ, giữ chuỗi điểm danh và chăm sóc thú cưng của bạn.",
+    description: "Tạo task, điểm danh mỗi ngày và giữ streak trên lịch.",
     icon: "☀️",
     accent: "border-primary/20 bg-primary/10 text-primary-soft",
     hover: "hover:border-primary/60",
@@ -17,6 +17,14 @@ const apps = [
     accent: "border-mint/20 bg-mint/10 text-mint-soft",
     hover: "hover:border-mint/60",
   },
+  {
+    href: "/finance",
+    name: "Chi tiêu",
+    description: "Ghi lại thu chi, theo dõi đầu tư và xem thống kê theo danh mục.",
+    icon: "💰",
+    accent: "border-gold/20 bg-gold/10 text-gold-soft",
+    hover: "hover:border-gold/60",
+  },
 ];
 
 export default function HomePage() {
@@ -28,7 +36,7 @@ export default function HomePage() {
         </h1>
       </header>
 
-      <nav aria-label="Ứng dụng" className="grid gap-4 sm:grid-cols-2">
+      <nav aria-label="Ứng dụng" className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {apps.map((app) => (
           <Link
             key={app.href}

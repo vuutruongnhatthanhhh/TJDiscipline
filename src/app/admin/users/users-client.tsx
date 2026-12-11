@@ -66,10 +66,7 @@ export function UsersClient({ initialUsers }: { initialUsers: AppUser[] }) {
                 )}
               </div>
               <p className="truncate text-xs text-text-muted">{u.email}</p>
-              <p className="mt-1 text-xs text-text-faint">
-                🔥 Streak {u.streak} · 🏆 Kỷ lục {u.bestStreak} · 🗓️ {u.totalCheckIns} lần điểm danh
-              </p>
-              <p className="text-xs text-text-faint">Tham gia {formatDate(u.createdAt)}</p>
+              <p className="mt-1 text-xs text-text-faint">Tham gia {formatDate(u.createdAt)}</p>
             </div>
 
             {!u.isAdmin && (

@@ -4,7 +4,7 @@ export default function manifest(): MetadataRoute.Manifest {
   return {
     name: "TJDiscipline",
     short_name: "TJDiscipline",
-    description: "Điểm danh dậy sớm và theo dõi việc cần làm mỗi ngày cùng TJDiscipline.",
+    description: "Điểm danh, checklist và chi tiêu mỗi ngày cùng TJDiscipline.",
     start_url: "/",
     display: "standalone",
     background_color: "#0f0c16",

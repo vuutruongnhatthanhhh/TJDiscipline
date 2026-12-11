@@ -9,31 +9,15 @@ export interface AppUser {
   lastSignInAt: string | null;
   isBlocked: boolean;
   isAdmin: boolean;
-  streak: number;
-  bestStreak: number;
-  totalCheckIns: number;
-}
-
-interface GameStateStats {
-  user_id: string;
-  streak: number;
-  best_streak: number;
-  total_check_ins: number;
 }
 
 export async function listAppUsers(): Promise<AppUser[]> {
   const admin = createAdminClient();
-  const [{ data: userData, error: userError }, { data: gameRows }] = await Promise.all([
-    admin.auth.admin.listUsers({ page: 1, perPage: 1000 }),
-    admin.from("game_state").select("user_id, streak, best_streak, total_check_ins"),
-  ]);
+  const { data: userData, error: userError } = await admin.auth.admin.listUsers({ page: 1, perPage: 1000 });
   if (userError) throw userError;
-
-  const statsByUser = new Map((gameRows as GameStateStats[] | null ?? []).map((r) => [r.user_id, r]));
 
   return userData.users
     .map((u) => {
-      const stats = statsByUser.get(u.id);
       const bannedUntil = u.banned_until && u.banned_until !== "none" ? new Date(u.banned_until).getTime() : 0;
       const email = u.email ?? "";
       return {
@@ -44,9 +28,6 @@ export async function listAppUsers(): Promise<AppUser[]> {
         lastSignInAt: u.last_sign_in_at ?? null,
         isBlocked: bannedUntil > Date.now(),
         isAdmin: isAdminEmail(email),
-        streak: stats?.streak ?? 0,
-        bestStreak: stats?.best_streak ?? 0,
-        totalCheckIns: stats?.total_check_ins ?? 0,
       };
     })
     .sort((a, b) => (a.createdAt < b.createdAt ? 1 : -1));
