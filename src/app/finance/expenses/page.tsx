@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import clsx from "clsx";
+import { AppPage, AppPageHeader } from "@/components/AppPage";
 import Modal from "@/components/Modal";
 import Pagination from "@/components/finance/Pagination";
 import Skeleton from "@/components/Skeleton";
@@ -181,27 +182,23 @@ export default function ExpensesPage() {
   const loading = result === null;
 
   return (
-    <div className="flex flex-col gap-6 px-5 pt-6 md:mx-auto md:max-w-3xl md:px-10 md:pt-10">
-      <header className="flex items-center justify-between gap-3">
-        <div>
-          <p className="text-sm font-medium text-text-muted">Sổ giao dịch</p>
-          <h1 className="font-display text-2xl font-bold text-text">Chi tiêu & Thu nhập</h1>
-        </div>
-        <div className="flex shrink-0 gap-2">
+    <AppPage width="standard">
+      <AppPageHeader title="Chi tiêu & Thu nhập">
+        <div className="flex flex-wrap gap-2">
           <button
             onClick={() => openAdd("expense")}
-            className="rounded-2xl bg-linear-to-br from-expense to-expense-dark px-3 py-2.5 text-sm font-display font-bold text-[#2a0a10] shadow-lg shadow-expense/30"
+            className="app-action bg-expense text-[#2a0a10] hover:bg-expense-soft focus-visible:outline-expense"
           >
             + Chi tiêu
           </button>
           <button
             onClick={() => openAdd("income")}
-            className="rounded-2xl bg-linear-to-br from-income to-income-dark px-3 py-2.5 text-sm font-display font-bold text-[#06231f] shadow-lg shadow-income/30"
+            className="app-action bg-income text-[#06231f] hover:bg-income-soft focus-visible:outline-income"
           >
             + Thu nhập
           </button>
         </div>
-      </header>
+      </AppPageHeader>
 
       {error && <p className="rounded-2xl bg-expense/15 px-4 py-3 text-sm text-expense-soft">{error}</p>}
 
@@ -372,7 +369,7 @@ export default function ExpensesPage() {
             <Skeleton className="h-16 rounded-2xl" />
           </div>
         ) : result.items.length === 0 ? (
-          <div className="flex flex-col items-center gap-2 rounded-3xl bg-surface p-8 text-center ring-1 ring-border">
+          <div className="app-panel flex flex-col items-center gap-2 border-dashed p-8 text-center">
             <p className="text-3xl">🧾</p>
             <p className="font-display font-bold text-text">
               {month ? "Không có giao dịch nào trong tháng đang chọn" : "Chưa có giao dịch nào"}
@@ -382,7 +379,7 @@ export default function ExpensesPage() {
           <div
             aria-busy={refreshing}
             className={clsx(
-              "flex flex-col gap-2 rounded-3xl bg-surface p-2 ring-1 ring-border transition-opacity",
+              "app-panel flex flex-col gap-2 p-2 transition-opacity",
               refreshing && "opacity-60"
             )}
           >
@@ -436,6 +433,6 @@ export default function ExpensesPage() {
           />
         )}
       </section>
-    </div>
+    </AppPage>
   );
 }

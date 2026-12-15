@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import clsx from "clsx";
+import { AppPage, AppPageHeader } from "@/components/AppPage";
 import AmountForm from "@/components/finance/AmountForm";
 import FundForm from "@/components/finance/FundForm";
 import Pagination from "@/components/finance/Pagination";
@@ -90,7 +91,7 @@ export default function FundDetailPage() {
 
   if (!detail) {
     return (
-      <div className="flex flex-col gap-4 px-5 pt-6 md:mx-auto md:max-w-2xl md:px-10 md:pt-10">
+      <AppPage width="narrow">
         <Link href="/finance/funds" className="text-sm font-bold text-primary-soft">
           ← Quỹ chung
         </Link>
@@ -98,11 +99,11 @@ export default function FundDetailPage() {
           <p className="rounded-2xl bg-expense/15 px-4 py-3 text-sm text-expense-soft">{error}</p>
         ) : (
           <>
-            <Skeleton className="h-48 rounded-3xl" />
-            <Skeleton className="h-48 rounded-3xl" />
+            <Skeleton className="h-48 rounded-2xl" />
+            <Skeleton className="h-48 rounded-2xl" />
           </>
         )}
-      </div>
+      </AppPage>
     );
   }
 
@@ -113,35 +114,32 @@ export default function FundDetailPage() {
   const pageTransactions = transactions.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE);
 
   return (
-    <div className="flex flex-col gap-6 px-5 pt-6 md:mx-auto md:max-w-2xl md:px-10 md:pt-10">
+    <AppPage width="narrow">
       <Link href="/finance/funds" className="text-sm font-bold text-primary-soft">
         ← Quỹ chung
       </Link>
 
+      <AppPageHeader title={fund.name}>
+        {isOwner ? (
+          <div className="flex shrink-0 gap-3 text-lg">
+            <button onClick={() => setDialog({ type: "edit" })} aria-label="Sửa quỹ">
+              ✏️
+            </button>
+            <button onClick={() => setDialog({ type: "deleteFund" })} aria-label="Xoá quỹ">
+              🗑️
+            </button>
+          </div>
+        ) : (
+          <button onClick={() => setDialog({ type: "leave" })} className={smallButtonClass}>
+            Rời quỹ
+          </button>
+        )}
+      </AppPageHeader>
+
       {error && <p className="rounded-2xl bg-expense/15 px-4 py-3 text-sm text-expense-soft">{error}</p>}
 
-      <section className="flex flex-col gap-4 rounded-3xl bg-surface p-5 ring-1 ring-border">
-        <div className="flex items-start justify-between gap-3">
-          <div className="min-w-0">
-            <h1 className="font-display text-xl font-bold wrap-anywhere text-text">🤝 {fund.name}</h1>
-            {fund.note && <p className="mt-1 text-sm wrap-anywhere text-text-muted">{fund.note}</p>}
-          </div>
-          {isOwner ? (
-            <div className="flex shrink-0 gap-3 text-lg">
-              <button onClick={() => setDialog({ type: "edit" })} aria-label="Sửa quỹ">
-                ✏️
-              </button>
-              <button onClick={() => setDialog({ type: "deleteFund" })} aria-label="Xoá quỹ">
-                🗑️
-              </button>
-            </div>
-          ) : (
-            <button onClick={() => setDialog({ type: "leave" })} className={smallButtonClass}>
-              Rời quỹ
-            </button>
-          )}
-        </div>
-
+      <section className="app-panel flex flex-col gap-4 p-5">
+        {fund.note && <p className="text-sm wrap-anywhere text-text-muted">{fund.note}</p>}
         <div>
           <p className="text-sm text-text-muted">Số dư quỹ</p>
           <p className="font-display text-3xl font-bold text-primary-soft tabular-nums">
@@ -168,7 +166,7 @@ export default function FundDetailPage() {
         </div>
       </section>
 
-      <section className="rounded-3xl bg-surface p-5 ring-1 ring-border">
+      <section className="app-panel p-5">
         <div className="mb-3 flex items-center justify-between gap-3">
           <h2 className="font-display text-base font-bold text-text">Thành viên</h2>
           {isOwner && (
@@ -188,12 +186,12 @@ export default function FundDetailPage() {
       <section className="flex flex-col gap-3">
         <h2 className="font-display text-sm font-bold text-text-muted">Lịch sử giao dịch chung</h2>
         {transactions.length === 0 ? (
-          <div className="flex flex-col items-center gap-2 rounded-3xl bg-surface p-8 text-center ring-1 ring-border">
+          <div className="app-panel flex flex-col items-center gap-2 border-dashed p-8 text-center">
             <p className="text-3xl">🧾</p>
             <p className="font-display font-bold text-text">Chưa có giao dịch nào</p>
           </div>
         ) : (
-          <ul className="flex flex-col gap-2 rounded-3xl bg-surface p-2 ring-1 ring-border">
+          <ul className="app-panel flex flex-col gap-2 p-2">
             {pageTransactions.map((tx) => (
               <li key={tx.id} className="flex items-center gap-3 rounded-2xl px-3 py-2.5">
                 <span
@@ -320,7 +318,7 @@ export default function FundDetailPage() {
           </>
         )}
       </ConfirmModal>
-    </div>
+    </AppPage>
   );
 }
 

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import clsx from "clsx";
@@ -9,113 +9,128 @@ export interface NavTab {
   href: string;
   label: string;
   icon: string;
-  // Chỉ sáng khi đúng trang này, không tính các trang con.
   exact?: boolean;
 }
 
-const TABS: NavTab[] = [
-  { href: "/", label: "Trang chủ", icon: "🏡" },
-  { href: "/check-in", label: "Điểm danh", icon: "☀️" },
-  { href: "/goals", label: "Mục tiêu", icon: "🎯" },
-  { href: "/settings", label: "Cài đặt", icon: "⚙️" },
-];
+const iconButtonClass =
+  "grid size-10 shrink-0 place-items-center rounded-xl border border-border text-xl leading-none text-text-muted transition-colors hover:bg-surface-elevated hover:text-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary";
 
-export default function NavBar({
-  tabs = TABS,
-  icon = "☀️",
-  subtitle = "Điểm danh mỗi ngày",
-}: {
-  tabs?: NavTab[];
-  icon?: string;
-  subtitle?: string;
+export default function NavBar({ name, icon, tabs }: {
+  name: string;
+  icon: string;
+  tabs: NavTab[];
 }) {
   const pathname = usePathname();
+  const menuId = useId();
+  const menuButton = useRef<HTMLButtonElement>(null);
+  const closeButton = useRef<HTMLButtonElement>(null);
   const [isMenuOpen, setMenuOpen] = useState(false);
+  const hasMenu = tabs.length > 1;
 
-  const isActive = ({ href, exact }: NavTab) => pathname === href || (!exact && pathname.startsWith(`${href}/`));
+  useEffect(() => {
+    if (isMenuOpen) closeButton.current?.focus();
+  }, [isMenuOpen]);
 
-  return (
-    <>
-      <header className="flex shrink-0 items-center justify-between border-b border-border bg-surface/90 px-4 py-3 backdrop-blur md:hidden">
-        <div className="flex items-center gap-2">
-          <span className="text-xl leading-none">{icon}</span>
-          <p className="font-display text-sm font-bold leading-tight text-text">TJDiscipline</p>
-        </div>
-        <button
-          onClick={() => setMenuOpen(true)}
-          aria-label="Mở menu"
-          className="flex h-9 w-9 items-center justify-center rounded-full text-xl text-text-muted ring-1 ring-border"
-        >
-          ☰
-        </button>
-      </header>
+  function closeMenu() {
+    setMenuOpen(false);
+    menuButton.current?.focus();
+  }
 
-      {isMenuOpen && (
-        <div className="absolute inset-0 z-40 bg-black/40 md:hidden" onClick={() => setMenuOpen(false)} />
-      )}
+  const homeLink = (
+    <Link href="/" aria-label="Quay về trang chủ" title="Quay về trang chủ" className={iconButtonClass}>
+      <span aria-hidden="true">←</span>
+    </Link>
+  );
 
-      <div
-        className={clsx(
-          "absolute right-0 top-0 z-50 flex h-full w-[78%] max-w-xs flex-col bg-surface shadow-2xl shadow-black/40 ring-1 ring-border transition-transform duration-300 ease-in-out md:hidden",
-          isMenuOpen ? "translate-x-0" : "translate-x-full"
-        )}
-      >
-        <div className="flex items-center justify-between border-b border-border px-4 py-3">
-          <div className="flex items-center gap-2">
-            <span className="text-xl leading-none">{icon}</span>
-            <p className="font-display text-sm font-bold leading-tight text-text">TJDiscipline</p>
-          </div>
-          <button
-            onClick={() => setMenuOpen(false)}
-            aria-label="Đóng menu"
-            className="flex h-9 w-9 items-center justify-center rounded-full text-xl text-text-muted ring-1 ring-border"
-          >
-            ✕
-          </button>
-        </div>
-        <nav className="flex flex-col gap-1 px-3 py-4">
-          {tabs.map((tab) => (
-            <Link
-              key={tab.href}
-              href={tab.href}
-              aria-current={isActive(tab) ? "page" : undefined}
-              onClick={() => setMenuOpen(false)}
-              className={clsx(
-                "flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm font-semibold transition-colors",
-                isActive(tab) ? "bg-primary/15 text-primary-soft" : "text-text-faint hover:text-text-muted"
-              )}
-            >
-              <span className="text-lg leading-none">{tab.icon}</span>
-              {tab.label}
-            </Link>
-          ))}
-        </nav>
+  const identity = (
+    <div className="flex min-w-0 items-center gap-2.5">
+      <span aria-hidden="true" className="grid size-10 shrink-0 place-items-center rounded-xl border border-border bg-surface-elevated text-lg">
+        {icon}
+      </span>
+      <div className="min-w-0">
+        <p className="text-xs font-semibold leading-tight text-text-muted">TJDiscipline</p>
+        <p className="font-display text-base leading-tight font-extrabold text-text">{name}</p>
       </div>
+    </div>
+  );
 
-      <nav className="hidden shrink-0 flex-col gap-2 border-r border-border bg-surface px-4 py-6 md:flex md:w-56">
-        <div className="mb-2 flex items-center gap-2 px-2">
-          <span className="text-2xl leading-none">{icon}</span>
-          <div>
-            <p className="font-display text-sm font-bold leading-tight text-text">TJDiscipline</p>
-            <p className="text-xs leading-tight text-text-muted">{subtitle}</p>
-          </div>
-        </div>
-
-        {tabs.map((tab) => (
+  const navigation = (
+    <nav aria-label={`Điều hướng ${name}`} className="flex min-h-0 flex-col gap-1 overflow-y-auto p-4">
+      {tabs.map((tab) => {
+        const active = pathname === tab.href || (!tab.exact && pathname.startsWith(`${tab.href}/`));
+        return (
           <Link
             key={tab.href}
             href={tab.href}
-            aria-current={isActive(tab) ? "page" : undefined}
+            aria-current={active ? "page" : undefined}
+            onClick={() => setMenuOpen(false)}
             className={clsx(
-              "flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm font-semibold transition-colors",
-              isActive(tab) ? "bg-primary/15 text-primary-soft" : "text-text-faint hover:text-text-muted"
+              "flex min-h-11 shrink-0 items-center gap-3 rounded-xl border px-3 text-sm font-bold transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary",
+              active
+                ? "border-primary/20 bg-primary/10 text-primary-soft"
+                : "border-transparent text-text-muted hover:bg-surface-elevated hover:text-text",
             )}
           >
-            <span className="text-lg leading-none">{tab.icon}</span>
+            <span aria-hidden="true" className="grid w-5 shrink-0 place-items-center text-base leading-none">{tab.icon}</span>
             {tab.label}
           </Link>
-        ))}
-      </nav>
+        );
+      })}
+    </nav>
+  );
+
+  return (
+    <>
+      <header className="flex shrink-0 items-center gap-3 border-b border-border bg-surface px-4 py-3 sm:px-6 md:hidden">
+        {homeLink}
+        {identity}
+        {hasMenu && (
+          <button
+            ref={menuButton}
+            type="button"
+            aria-label="Mở menu"
+            aria-controls={menuId}
+            aria-expanded={isMenuOpen}
+            onClick={() => setMenuOpen(true)}
+            className={clsx(iconButtonClass, "ml-auto")}
+          >
+            <span aria-hidden="true">☰</span>
+          </button>
+        )}
+      </header>
+
+      {hasMenu && (
+        <>
+          {isMenuOpen && (
+            <div className="absolute inset-0 z-40 bg-black/50 md:hidden" onClick={closeMenu} />
+          )}
+          <div
+            id={menuId}
+            inert={!isMenuOpen}
+            onKeyDown={(event) => { if (event.key === "Escape") closeMenu(); }}
+            className={clsx(
+              "absolute inset-y-0 right-0 z-50 flex w-[min(85%,20rem)] flex-col border-l border-border bg-surface shadow-xl transition-transform duration-200 motion-reduce:transition-none md:hidden",
+              isMenuOpen ? "translate-x-0" : "translate-x-full",
+            )}
+          >
+            <div className="flex shrink-0 items-center justify-between gap-3 border-b border-border px-4 py-3">
+              {identity}
+              <button ref={closeButton} type="button" onClick={closeMenu} aria-label="Đóng menu" className={iconButtonClass}>
+                <span aria-hidden="true">×</span>
+              </button>
+            </div>
+            {navigation}
+          </div>
+        </>
+      )}
+
+      <aside className="hidden w-56 shrink-0 flex-col border-r border-border bg-surface md:flex">
+        <div className="flex shrink-0 flex-col items-start gap-4 border-b border-border p-4">
+          {homeLink}
+          {identity}
+        </div>
+        {navigation}
+      </aside>
     </>
   );
 }

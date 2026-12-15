@@ -4,7 +4,7 @@ import { currentTime } from "@/lib/date";
 import GoalsBoard from "./goals-board";
 
 export const metadata: Metadata = {
-  title: "Mục tiêu | TJDiscipline",
+  title: "Điểm danh chung | TJDiscipline",
 };
 
 export default async function GoalsPage() {

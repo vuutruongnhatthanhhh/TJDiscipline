@@ -75,6 +75,14 @@
   --font-display: var(--font-display);
 }
 
+@utility app-panel {
+  @apply min-w-0 rounded-2xl border border-border bg-surface;
+}
+
+@utility app-action {
+  @apply inline-flex min-h-11 shrink-0 items-center justify-center rounded-xl px-4 py-2.5 font-display text-sm font-bold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 disabled:opacity-50;
+}
+
 html {
   color-scheme: dark;
 }

@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import clsx from "clsx";
+import { AppPage, AppPageHeader } from "@/components/AppPage";
 import Modal from "@/components/Modal";
 import InvestmentForm, { type InvestmentFields } from "@/components/finance/InvestmentForm";
 import ProfitText from "@/components/finance/ProfitText";
@@ -70,16 +71,15 @@ export default function InvestmentsPage() {
   const items = investments?.filter((inv) => inv.kind === kind) ?? null;
 
   return (
-    <div className="flex flex-col gap-6 px-5 pt-6 md:mx-auto md:max-w-3xl md:px-10 md:pt-10">
-      <header className="flex items-center justify-between gap-3">
-        <h1 className="font-display text-2xl font-bold text-text">Đầu tư</h1>
+    <AppPage width="standard">
+      <AppPageHeader title="Đầu tư">
         <button
           onClick={() => setModalOpen(true)}
-          className="shrink-0 rounded-2xl bg-linear-to-br from-invest to-invest-dark px-4 py-2.5 text-sm font-display font-bold text-[#2a1a00] shadow-lg shadow-invest/30"
+          className="app-action bg-invest text-[#2a1a00] hover:bg-invest-soft focus-visible:outline-invest"
         >
           + Tạo mới
         </button>
-      </header>
+      </AppPageHeader>
 
       <div className="flex gap-2">
         {TABS.map((tab) => (
@@ -115,13 +115,13 @@ export default function InvestmentsPage() {
 
       {!items ? (
         !error && (
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <div className="grid gap-3 @lg/page:grid-cols-2">
             <Skeleton className="h-28 rounded-3xl" />
             <Skeleton className="h-28 rounded-3xl" />
           </div>
         )
       ) : items.length === 0 ? (
-        <div className="flex flex-col items-center gap-2 rounded-3xl bg-surface p-8 text-center ring-1 ring-border">
+        <div className="app-panel flex flex-col items-center gap-2 border-dashed p-8 text-center">
           <p className="text-3xl">{kind === "startup" ? "🚀" : "📈"}</p>
           <p className="font-display font-bold text-text">
             {kind === "startup" ? "Chưa có startup nào" : "Chưa có khoản đầu tư nào"}
@@ -131,12 +131,12 @@ export default function InvestmentsPage() {
       ) : (
         <>
           <Summary kind={kind} items={items} />
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <div className="grid gap-3 @lg/page:grid-cols-2">
             {items.map((inv) => (
               <Link
                 key={inv.id}
                 href={`/finance/investments/${inv.id}`}
-                className="flex min-w-0 flex-col gap-2 rounded-3xl bg-surface p-5 ring-1 ring-border transition-colors hover:bg-surface-elevated"
+                className="app-panel flex flex-col gap-2 p-5 transition-colors hover:bg-surface-elevated"
               >
                 <p className="truncate font-display text-base font-bold text-text">{inv.name}</p>
                 {kind === "startup" ? (
@@ -159,7 +159,7 @@ export default function InvestmentsPage() {
           </div>
         </>
       )}
-    </div>
+    </AppPage>
   );
 }
 
@@ -170,7 +170,7 @@ function Summary({ kind, items }: { kind: InvestmentKind; items: Investment[] })
   const capital = sum(items, (inv) => inv.totalDeposit);
 
   return (
-    <div className="flex flex-col gap-4 rounded-3xl bg-surface p-5 ring-1 ring-border">
+    <div className="app-panel flex flex-col gap-4 p-5">
       <div className="grid grid-cols-2 gap-4">
         <div>
           <p className="text-sm text-text-muted">{kind === "startup" ? "Tổng vốn" : "Tổng đã nạp"}</p>

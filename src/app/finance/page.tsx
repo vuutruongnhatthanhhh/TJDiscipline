@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import clsx from "clsx";
+import { AppPage, AppPageHeader } from "@/components/AppPage";
 import Skeleton from "@/components/Skeleton";
 import { createClient } from "@/lib/supabase/client";
 import { toInputDate } from "@/lib/finance/date";
@@ -85,11 +86,8 @@ export default function DashboardPage() {
   const startupCount = investments?.filter((inv) => inv.kind === "startup").length ?? 0;
 
   return (
-    <div className="flex flex-col gap-6 px-5 pt-6 md:mx-auto md:max-w-5xl md:px-10 md:pt-10">
-      <header>
-        <p className="text-sm font-medium text-text-muted">Chào, {name ?? "..."}</p>
-        <h1 className="font-display text-2xl font-bold text-text">Tổng quan tài chính</h1>
-      </header>
+    <AppPage>
+      <AppPageHeader title="Tổng quan tài chính" context={`Chào, ${name ?? "..."}`} />
 
       {error && <p className="rounded-2xl bg-expense/15 px-4 py-3 text-sm text-expense-soft">{error}</p>}
 
@@ -97,7 +95,7 @@ export default function DashboardPage() {
         !error && <DashboardSkeleton />
       ) : (
         <>
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+          <div className="grid gap-3 @xl/page:grid-cols-3">
             <SummaryCard label="Thu nhập tháng này" value={stats!.totalIncome} icon="💰" tone="income" />
             <SummaryCard label="Chi tiêu tháng này" value={stats!.totalExpense} icon="💸" tone="expense" />
             <SummaryCard
@@ -110,7 +108,7 @@ export default function DashboardPage() {
 
           <Link
             href="/finance/investments"
-            className="flex items-center justify-between rounded-3xl bg-surface p-5 ring-1 ring-border transition-colors hover:bg-surface-elevated"
+            className="app-panel flex items-center justify-between gap-3 p-5 transition-colors hover:bg-surface-elevated"
           >
             <div>
               <p className="text-sm text-text-muted">Tổng giá trị đầu tư</p>
@@ -132,19 +130,19 @@ export default function DashboardPage() {
             </div>
 
             {transactions!.length === 0 ? (
-              <div className="flex flex-col items-center gap-2 rounded-3xl bg-surface p-8 text-center ring-1 ring-border">
+              <div className="app-panel flex flex-col items-center gap-2 border-dashed p-8 text-center">
                 <p className="text-3xl">🧾</p>
                 <p className="font-display font-bold text-text">Chưa có giao dịch nào</p>
                 <p className="text-sm text-text-muted">Bắt đầu ghi lại chi tiêu và thu nhập của bạn.</p>
                 <Link
                   href="/finance/expenses"
-                  className="mt-2 rounded-full bg-linear-to-br from-primary to-primary-dark px-5 py-2.5 text-sm font-bold text-[#2a1a14] shadow-lg shadow-primary/30"
+                  className="app-action mt-2 bg-primary text-[#2a1a14] hover:bg-primary-soft focus-visible:outline-primary"
                 >
                   Thêm giao dịch
                 </Link>
               </div>
             ) : (
-              <div className="flex flex-col gap-2 rounded-3xl bg-surface p-2 ring-1 ring-border">
+              <div className="app-panel flex flex-col gap-2 p-2">
                 {transactions!.map((t) => (
                   <div key={t.id} className="flex items-center gap-3 rounded-2xl px-3 py-2.5">
                     <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-background text-lg">
@@ -170,7 +168,7 @@ export default function DashboardPage() {
           </section>
         </>
       )}
-    </div>
+    </AppPage>
   );
 }
 
@@ -186,7 +184,7 @@ function SummaryCard({
   tone: "income" | "expense";
 }) {
   return (
-    <div className="flex flex-col gap-1 rounded-3xl bg-surface p-4 ring-1 ring-border">
+    <div className="app-panel flex flex-col gap-1 p-4">
       <div className="flex items-center justify-between">
         <p className="text-xs text-text-muted">{label}</p>
         <span className="text-lg">{icon}</span>
@@ -201,13 +199,13 @@ function SummaryCard({
 function DashboardSkeleton() {
   return (
     <>
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-        <Skeleton className="h-24 rounded-3xl" />
-        <Skeleton className="h-24 rounded-3xl" />
-        <Skeleton className="h-24 rounded-3xl" />
+      <div className="grid gap-3 @xl/page:grid-cols-3">
+        <Skeleton className="h-24 rounded-2xl" />
+        <Skeleton className="h-24 rounded-2xl" />
+        <Skeleton className="h-24 rounded-2xl" />
       </div>
-      <Skeleton className="h-20 rounded-3xl" />
-      <Skeleton className="h-48 rounded-3xl" />
+      <Skeleton className="h-20 rounded-2xl" />
+      <Skeleton className="h-48 rounded-2xl" />
     </>
   );
 }

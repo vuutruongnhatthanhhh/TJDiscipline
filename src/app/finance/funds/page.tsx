@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { AppPage, AppPageHeader } from "@/components/AppPage";
 import FundForm from "@/components/finance/FundForm";
 import { PlayerPicker } from "@/components/InviteForm";
 import Modal from "@/components/Modal";
@@ -68,16 +69,15 @@ export default function FundsPage() {
   const joined = funds?.filter((f) => statusOf(f) === "accepted") ?? [];
 
   return (
-    <div className="flex flex-col gap-6 px-5 pt-6 md:mx-auto md:max-w-3xl md:px-10 md:pt-10">
-      <header className="flex items-center justify-between gap-3">
-        <h1 className="font-display text-2xl font-bold text-text">Quỹ chung</h1>
+    <AppPage width="standard">
+      <AppPageHeader title="Quỹ chung">
         <button
           onClick={openCreate}
-          className="shrink-0 rounded-2xl bg-linear-to-br from-primary to-primary-dark px-4 py-2.5 text-sm font-display font-bold text-[#2a1a14] shadow-lg shadow-primary/30"
+          className="app-action bg-primary text-[#2a1a14] hover:bg-primary-soft focus-visible:outline-primary"
         >
           + Tạo quỹ
         </button>
-      </header>
+      </AppPageHeader>
 
       {error && <p className="rounded-2xl bg-expense/15 px-4 py-3 text-sm text-expense-soft">{error}</p>}
 
@@ -112,24 +112,24 @@ export default function FundsPage() {
 
       {!funds ? (
         !error && (
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <div className="grid gap-3 @lg/page:grid-cols-2">
             <Skeleton className="h-28 rounded-3xl" />
             <Skeleton className="h-28 rounded-3xl" />
           </div>
         )
       ) : joined.length === 0 ? (
-        <div className="flex flex-col items-center gap-2 rounded-3xl bg-surface p-8 text-center ring-1 ring-border">
+        <div className="app-panel flex flex-col items-center gap-2 border-dashed p-8 text-center">
           <p className="text-3xl">🤝</p>
           <p className="font-display font-bold text-text">Chưa có quỹ chung nào</p>
           <p className="text-sm text-text-muted">Tạo quỹ và mời người khác cùng nạp, cùng chi.</p>
         </div>
       ) : (
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+        <div className="grid gap-3 @lg/page:grid-cols-2">
           {joined.map((fund) => (
             <Link
               key={fund.id}
               href={`/finance/funds/${fund.id}`}
-              className="flex min-w-0 flex-col gap-2 rounded-3xl bg-surface p-5 ring-1 ring-border transition-colors hover:bg-surface-elevated"
+              className="app-panel flex flex-col gap-2 p-5 transition-colors hover:bg-surface-elevated"
             >
               <p className="truncate font-display text-base font-bold text-text">{fund.name}</p>
               <p className="font-display text-lg font-bold text-primary-soft">
@@ -152,6 +152,6 @@ export default function FundsPage() {
           <PlayerPicker legend="Mời ai dùng chung? (có thể mời sau)" picked={picked} onChange={setPicked} />
         </FundForm>
       </Modal>
-    </div>
+    </AppPage>
   );
 }

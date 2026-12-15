@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { getCurrentUser } from "@/lib/auth";
+import { SignOutButton } from "./sign-out-button";
 
 const apps = [
   {
@@ -11,7 +13,7 @@ const apps = [
   },
   {
     href: "/checklist",
-    name: "Checklist",
+    name: "To Do List",
     description: "Lên danh sách việc theo ngày và tích lũy tiền thưởng khi hoàn thành.",
     icon: "✅",
     accent: "border-mint/20 bg-mint/10 text-mint-soft",
@@ -27,13 +29,33 @@ const apps = [
   },
 ];
 
-export default function HomePage() {
+export default async function HomePage() {
+  const user = process.env.NEXT_PUBLIC_SUPABASE_URL && process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
+    ? await getCurrentUser()
+    : null;
+
   return (
     <main className="mx-auto min-h-dvh max-w-4xl px-5 py-12 sm:px-8 sm:py-20">
-      <header className="mb-8 sm:mb-10">
+      <header className="mb-8 flex flex-wrap items-center justify-between gap-4 sm:mb-10">
         <h1 className="font-display text-4xl leading-tight font-extrabold tracking-tight text-text sm:text-6xl">
           TJDiscipline
         </h1>
+        {user && (
+          <div className="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-2">
+            <div className="min-w-0 text-sm wrap-anywhere">
+              <p className="font-bold text-text">{user.name}</p>
+              {user.email && user.email !== user.name && (
+                <p className="text-xs text-text-muted">{user.email}</p>
+              )}
+            </div>
+            {user.isAdmin && (
+              <Link href="/admin" className="rounded-full bg-primary/15 px-4 py-2 text-sm font-bold text-primary-soft ring-1 ring-primary/30">
+                Quản trị
+              </Link>
+            )}
+            <SignOutButton />
+          </div>
+        )}
       </header>
 
       <nav aria-label="Ứng dụng" className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">

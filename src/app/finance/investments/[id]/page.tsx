@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import clsx from "clsx";
+import { AppPage, AppPageHeader } from "@/components/AppPage";
 import Modal from "@/components/Modal";
 import AmountForm from "@/components/finance/AmountForm";
 import InvestmentForm, { type InvestmentFields } from "@/components/finance/InvestmentForm";
@@ -63,21 +64,21 @@ export default function InvestmentDetailPage() {
 
   if (loadError) {
     return (
-      <div className="flex flex-col gap-4 px-5 pt-6 md:mx-auto md:max-w-2xl md:px-10 md:pt-10">
+      <AppPage width="narrow">
         <p className="rounded-2xl bg-expense/15 px-4 py-3 text-sm text-expense-soft">Không tải được khoản đầu tư này.</p>
         <Link href="/finance/investments" className="text-sm font-bold text-primary-soft">
           ← Quay lại danh sách
         </Link>
-      </div>
+      </AppPage>
     );
   }
 
   if (!investment || !transactions) {
     return (
-      <div className="flex flex-col gap-4 px-5 pt-6 md:mx-auto md:max-w-2xl md:px-10 md:pt-10">
-        <Skeleton className="h-28 rounded-3xl" />
-        <Skeleton className="h-48 rounded-3xl" />
-      </div>
+      <AppPage width="narrow">
+        <Skeleton className="h-28 rounded-2xl" />
+        <Skeleton className="h-48 rounded-2xl" />
+      </AppPage>
     );
   }
 
@@ -103,31 +104,26 @@ export default function InvestmentDetailPage() {
   }
 
   return (
-    <div className="flex flex-col gap-6 px-5 pt-6 md:mx-auto md:max-w-2xl md:px-10 md:pt-10">
+    <AppPage width="narrow">
       <Link href={listHref} className="text-sm font-bold text-primary-soft">
         ← {isStartup ? "Danh sách startup" : "Danh sách khoản đầu tư"}
       </Link>
 
+      <AppPageHeader title={investment.name}>
+        <div className="flex shrink-0 gap-3 text-lg">
+          <button onClick={() => setDialog("edit")} aria-label="Sửa">
+            ✏️
+          </button>
+          <button onClick={handleDelete} aria-label="Xoá">
+            🗑️
+          </button>
+        </div>
+      </AppPageHeader>
+
       {actionError && <p className="rounded-2xl bg-expense/15 px-4 py-3 text-sm text-expense-soft">{actionError}</p>}
 
-      <div className="flex flex-col gap-4 rounded-3xl bg-surface p-5 ring-1 ring-border">
-        <div className="flex items-start justify-between gap-3">
-          <div className="min-w-0">
-            <h1 className="font-display text-xl font-bold wrap-anywhere text-text">
-              {isStartup ? "🚀" : "📈"} {investment.name}
-            </h1>
-            {investment.note && <p className="mt-1 text-sm wrap-anywhere text-text-muted">{investment.note}</p>}
-          </div>
-          <div className="flex shrink-0 gap-3 text-lg">
-            <button onClick={() => setDialog("edit")} aria-label="Sửa">
-              ✏️
-            </button>
-            <button onClick={handleDelete} aria-label="Xoá">
-              🗑️
-            </button>
-          </div>
-        </div>
-
+      <div className="app-panel flex flex-col gap-4 p-5">
+        {investment.note && <p className="text-sm wrap-anywhere text-text-muted">{investment.note}</p>}
         {isStartup ? <StartupSummary investment={investment} /> : <InvestSummary investment={investment} />}
 
         {!isStartup && (
@@ -186,12 +182,12 @@ export default function InvestmentDetailPage() {
           {isStartup ? "Lịch sử vốn và tiền về" : "Lịch sử nạp / rút tiền"}
         </p>
         {transactions.length === 0 ? (
-          <div className="flex flex-col items-center gap-2 rounded-3xl bg-surface p-8 text-center ring-1 ring-border">
+          <div className="app-panel flex flex-col items-center gap-2 border-dashed p-8 text-center">
             <p className="text-3xl">🧾</p>
             <p className="font-display font-bold text-text">Chưa có giao dịch nào</p>
           </div>
         ) : (
-          <div className="flex flex-col gap-2 rounded-3xl bg-surface p-2 ring-1 ring-border">
+          <div className="app-panel flex flex-col gap-2 p-2">
             {pageTransactions.map((tx) => {
               const positive = (tx.type === "withdraw") === isStartup;
               return (
@@ -224,7 +220,7 @@ export default function InvestmentDetailPage() {
         )}
         <Pagination page={currentPage} totalPages={totalPages} onChange={setPage} />
       </section>
-    </div>
+    </AppPage>
   );
 }
 

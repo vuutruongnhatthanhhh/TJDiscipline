@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import clsx from "clsx";
+import { AppPage, AppPageHeader } from "@/components/AppPage";
 import Modal from "@/components/Modal";
 import Skeleton from "@/components/Skeleton";
 import { CATEGORY_ICONS } from "@/lib/finance/icons";
@@ -110,19 +111,15 @@ export default function CategoriesPage() {
   const loading = categories === null;
 
   return (
-    <div className="flex flex-col gap-6 px-5 pt-6 md:mx-auto md:max-w-2xl md:px-10 md:pt-10">
-      <header className="flex items-center justify-between gap-3">
-        <div>
-          <p className="text-sm font-medium text-text-muted">Quản lý</p>
-          <h1 className="font-display text-2xl font-bold text-text">Danh mục</h1>
-        </div>
+    <AppPage width="narrow">
+      <AppPageHeader title="Danh mục">
         <button
           onClick={openAdd}
-          className="shrink-0 rounded-2xl bg-linear-to-br from-primary to-primary-dark px-4 py-2.5 text-sm font-display font-bold text-[#2a1a14] shadow-lg shadow-primary/30"
+          className="app-action bg-primary text-[#2a1a14] hover:bg-primary-soft focus-visible:outline-primary"
         >
           + Thêm
         </button>
-      </header>
+      </AppPageHeader>
 
       {error && <p className="rounded-2xl bg-expense/15 px-4 py-3 text-sm text-expense-soft">{error}</p>}
 
@@ -217,12 +214,12 @@ export default function CategoriesPage() {
           <Skeleton className="h-14 rounded-2xl" />
         </div>
       ) : categories!.length === 0 ? (
-        <div className="flex flex-col items-center gap-2 rounded-3xl bg-surface p-8 text-center ring-1 ring-border">
+        <div className="app-panel flex flex-col items-center gap-2 border-dashed p-8 text-center">
           <p className="text-3xl">🗂️</p>
           <p className="font-display font-bold text-text">Chưa có danh mục nào</p>
         </div>
       ) : (
-        <div className="flex flex-col gap-2 rounded-3xl bg-surface p-2 ring-1 ring-border">
+        <div className="app-panel flex flex-col gap-2 p-2">
           {categories!.map((c) => (
             <div key={c.id} className="flex items-center gap-3 rounded-2xl px-3 py-2.5">
               <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-background text-lg">
@@ -249,6 +246,6 @@ export default function CategoriesPage() {
           ))}
         </div>
       )}
-    </div>
+    </AppPage>
   );
 }

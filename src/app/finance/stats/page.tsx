@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import clsx from "clsx";
+import { AppPage, AppPageHeader } from "@/components/AppPage";
 import Skeleton from "@/components/Skeleton";
 import { toInputDate } from "@/lib/finance/date";
 import { formatCurrency, formatDate } from "@/lib/finance/utils";
@@ -54,13 +55,10 @@ export default function StatsPage() {
       : `${formatDate(`${from}T00:00:00`)} - ${formatDate(`${to}T00:00:00`)}`;
 
   return (
-    <div className="flex flex-col gap-6 px-5 pt-6 md:mx-auto md:max-w-3xl md:px-10 md:pt-10">
-      <header>
-        <p className="text-sm font-medium text-text-muted">Phân tích</p>
-        <h1 className="font-display text-2xl font-bold text-text">Thống kê</h1>
-      </header>
+    <AppPage width="standard">
+      <AppPageHeader title="Thống kê" />
 
-      <div className="flex flex-col gap-4 rounded-3xl bg-surface p-5 ring-1 ring-border">
+      <div className="app-panel flex flex-col gap-4 p-5">
         <div className="flex gap-2">
           {(["month", "year", "custom"] as const).map((m) => (
             <button
@@ -123,7 +121,7 @@ export default function StatsPage() {
         </div>
       ) : stats ? (
         <>
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+          <div className="grid gap-3 @xl/page:grid-cols-3">
             <SummaryCard label="Thu nhập" value={stats.totalIncome} tone="income" />
             <SummaryCard label="Chi tiêu" value={stats.totalExpense} tone="expense" />
             <SummaryCard label="Còn lại" value={stats.remaining} tone={stats.remaining >= 0 ? "income" : "expense"} />
@@ -133,13 +131,13 @@ export default function StatsPage() {
           <BreakdownSection title="Thu nhập theo danh mục" items={stats.incomeByCategory} tone="income" />
         </>
       ) : null}
-    </div>
+    </AppPage>
   );
 }
 
 function SummaryCard({ label, value, tone }: { label: string; value: number; tone: "income" | "expense" }) {
   return (
-    <div className="flex flex-col gap-1 rounded-3xl bg-surface p-4 ring-1 ring-border">
+    <div className="app-panel flex flex-col gap-1 p-4">
       <p className="text-xs text-text-muted">{label}</p>
       <p className={clsx("font-display text-lg font-bold", tone === "income" ? "text-income-soft" : "text-expense-soft")}>
         {formatCurrency(value)}
@@ -161,7 +159,7 @@ function BreakdownSection({
   const max = items.reduce((m, i) => Math.max(m, i.total), 0);
 
   return (
-    <section className="flex flex-col gap-3 rounded-3xl bg-surface p-5 ring-1 ring-border">
+    <section className="app-panel flex flex-col gap-3 p-5">
       <p className="font-display text-sm font-bold text-text">{title}</p>
       {items.length === 0 ? (
         <p className="text-sm text-text-faint">Không có dữ liệu trong khoảng thời gian này.</p>

@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import clsx from "clsx";
+import { AppPage, AppPageHeader } from "@/components/AppPage";
 import ConfirmModal from "@/components/habits/ConfirmModal";
 import HabitCalendar from "@/components/habits/HabitCalendar";
 import HabitRow from "@/components/habits/HabitRow";
@@ -59,7 +60,7 @@ export default function GoalsBoard({ initialNow }: { initialNow: number }) {
       setMyId(data.myId);
       setTasks(data.tasks);
     } catch {
-      if (version.current === startedAt) setError("Không tải được mục tiêu. Bạn thử lại nhé.");
+      if (version.current === startedAt) setError("Không tải được danh sách điểm danh chung. Bạn thử lại nhé.");
     }
   }, []);
 
@@ -141,12 +142,8 @@ export default function GoalsBoard({ initialNow }: { initialNow: number }) {
   }
 
   return (
-    <div className="flex flex-col gap-5 px-5 pt-6 md:mx-auto md:max-w-5xl md:px-10 md:py-10">
-      <header className="flex items-end justify-between gap-3">
-        <div>
-          <p className="text-sm font-medium text-text-muted">{formatFriendlyDate(new Date(`${today}T00:00:00`))}</p>
-          <h1 className="font-display text-2xl font-bold text-text">Mục tiêu</h1>
-        </div>
+    <AppPage>
+      <AppPageHeader title="Điểm danh chung" context={formatFriendlyDate(new Date(`${today}T00:00:00`))}>
         {joined.length > 0 && (
           <p
             aria-live="polite"
@@ -158,7 +155,7 @@ export default function GoalsBoard({ initialNow }: { initialNow: number }) {
             Hôm nay {doneToday}/{joined.length}
           </p>
         )}
-      </header>
+      </AppPageHeader>
 
       {error && (
         <div className="flex items-center justify-between gap-3 rounded-2xl bg-sad/15 px-4 py-3 text-sm text-sad-soft">
@@ -209,13 +206,13 @@ export default function GoalsBoard({ initialNow }: { initialNow: number }) {
 
       {!tasks ? (
         !error && (
-          <div className="grid gap-5 md:grid-cols-[minmax(0,340px)_minmax(0,1fr)]">
-            <Skeleton className="h-64 rounded-3xl" />
-            <Skeleton className="h-120 rounded-3xl" />
+          <div className="grid gap-5 @3xl/page:grid-cols-[minmax(0,340px)_minmax(0,1fr)]">
+            <Skeleton className="h-64 rounded-2xl" />
+            <Skeleton className="h-120 rounded-2xl" />
           </div>
         )
       ) : (
-        <div className="grid items-start gap-5 md:grid-cols-[minmax(0,340px)_minmax(0,1fr)]">
+        <div className="grid items-start gap-5 @3xl/page:grid-cols-[minmax(0,340px)_minmax(0,1fr)]">
           <section className="flex min-w-0 flex-col gap-3">
             {joined.map((task) => {
               const dates = myDates(task);
@@ -259,8 +256,8 @@ export default function GoalsBoard({ initialNow }: { initialNow: number }) {
               onToggleToday={(checked) => setCheckedToday(selected.id, checked)}
             />
           ) : (
-            <div className="rounded-3xl border border-dashed border-border p-10 text-center">
-              <p className="text-4xl">🎯</p>
+            <div className="app-panel border-dashed p-8 text-center sm:p-10">
+              <p aria-hidden="true" className="text-4xl">👥</p>
               <p className="mt-3 font-display text-lg font-bold text-text">Chưa có task chung nào</p>
               <p className="mt-1 text-sm text-text-muted">Tạo một task và mời mọi người cùng điểm danh mỗi ngày.</p>
             </div>
@@ -331,7 +328,7 @@ export default function GoalsBoard({ initialNow }: { initialNow: number }) {
         <b className="text-text">{dialog?.type === "remove" && dialog.member.name}</b> sẽ không còn trong task này, lịch sử điểm
         danh của họ ở đây cũng bị xoá, không khôi phục được.
       </ConfirmModal>
-    </div>
+    </AppPage>
   );
 }
 
@@ -361,7 +358,7 @@ function TaskDetail({
   const viewing = accepted.find((m) => m.userId === viewId) ?? accepted.find((m) => m.userId === myId);
 
   return (
-    <section className="min-w-0 rounded-3xl bg-surface p-4 ring-1 ring-border sm:p-6">
+    <section className="app-panel p-4 sm:p-6">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <h2 className="font-display text-xl font-bold wrap-anywhere text-text">{task.title}</h2>
