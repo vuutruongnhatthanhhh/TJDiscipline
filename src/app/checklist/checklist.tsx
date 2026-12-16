@@ -3,13 +3,24 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import clsx from "clsx";
 import { AppPageHeader } from "@/components/AppPage";
+import Modal from "@/components/Modal";
 import { fetchRows } from "@/lib/data/finance/fetch-rows";
 import { formatFriendlyDate } from "@/lib/date";
 import { createClient } from "@/lib/supabase/client";
 
 type ChecklistTask = { id: string; title: string; completed: boolean };
-type ChecklistData = { tasks: ChecklistTask[]; reward: number | null; dayReward: number; total: number };
+type DayReview = { achieved: string; improve: string };
+type ChecklistData = {
+  tasks: ChecklistTask[];
+  reward: number | null;
+  dayReward: number;
+  total: number;
+  review: DayReview | null;
+};
+type ReviewEntry = DayReview & { checklist_date: string };
+type View = "day" | "week" | "review";
 type WeekTask = ChecklistTask & { checklist_date: string };
+type WeekData = { tasks: WeekTask[]; reviews: ReviewEntry[] };
 type ChecklistResult<T> = { key: string; data: T | null; error: string | null };
 type Save = (
   change: () => PromiseLike<{ error: unknown }>,
@@ -20,6 +31,13 @@ const currency = new Intl.NumberFormat("vi-VN", { style: "currency", currency: "
 const maxReward = 2_147_483_647;
 const minDate = "0001-01-01";
 const maxDate = "9999-12-31";
+const reviewMax = 2000;
+const reviewPageSize = 20;
+const views: { value: View; label: string }[] = [
+  { value: "day", label: "Ngày" },
+  { value: "week", label: "Tuần" },
+  { value: "review", label: "Đánh giá" },
+];
 const weekdays = ["Thứ Hai", "Thứ Ba", "Thứ Tư", "Thứ Năm", "Thứ Sáu", "Thứ Bảy", "Chủ Nhật"];
 const inputClass =
   "w-full min-w-0 rounded-xl border border-border bg-background-soft px-3 py-2.5 text-base text-text placeholder:text-text-muted focus-visible:border-mint focus-visible:outline-none disabled:opacity-60";
@@ -55,15 +73,47 @@ function openCalendar(input: HTMLInputElement) {
 }
 
 async function readDay(date: string, signal?: AbortSignal): Promise<ChecklistData> {
-  const query = createClient().rpc("get_checklist_day", { day: date });
-  const { data, error } = await (signal ? query.abortSignal(signal) : query);
-  if (error || !data) throw error ?? new Error("Missing checklist data");
-  return data;
+  const supabase = createClient();
+  const dayQuery = supabase.rpc("get_checklist_day", { day: date });
+  const reviewQuery = supabase
+    .from("checklist_reviews")
+    .select("achieved, improve")
+    .eq("checklist_date", date);
+  const [day, review] = await Promise.all([
+    signal ? dayQuery.abortSignal(signal) : dayQuery,
+    (signal ? reviewQuery.abortSignal(signal) : reviewQuery).maybeSingle<DayReview>(),
+  ]);
+  if (day.error || !day.data) throw day.error ?? new Error("Missing checklist data");
+  if (review.error) throw review.error;
+  return { ...day.data, review: review.data };
 }
 
-async function readWeek(weekStart: string, signal?: AbortSignal): Promise<WeekTask[]> {
+async function readReviews(offset: number, signal?: AbortSignal): Promise<ReviewEntry[]> {
+  const query = createClient()
+    .from("checklist_reviews")
+    .select("checklist_date, achieved, improve")
+    .order("checklist_date", { ascending: false })
+    .range(offset, offset + reviewPageSize - 1);
+  const { data, error } = await (signal ? query.abortSignal(signal) : query);
+  if (error) throw error;
+  return data ?? [];
+}
+
+async function readWeek(weekStart: string, signal?: AbortSignal): Promise<WeekData> {
   const supabase = createClient();
   const weekEnd = offsetDate(weekStart, 6) ?? maxDate;
+  const reviewQuery = supabase
+    .from("checklist_reviews")
+    .select("checklist_date, achieved, improve")
+    .gte("checklist_date", weekStart)
+    .lte("checklist_date", weekEnd);
+  const [tasks, reviews] = await Promise.all([readWeekTasks(weekStart, weekEnd, signal), signal ? reviewQuery.abortSignal(signal) : reviewQuery]);
+  if (reviews.error) throw reviews.error;
+  return { tasks, reviews: reviews.data ?? [] };
+}
+
+function readWeekTasks(weekStart: string, weekEnd: string, signal?: AbortSignal) {
+  const supabase = createClient();
   return fetchRows<WeekTask>((from, to) => {
     const query = supabase
       .from("checklist_tasks")
@@ -142,36 +192,43 @@ function useChecklistData<T>(
 }
 
 export default function Checklist({ today }: { today: string }) {
-  const [view, setView] = useState<"day" | "week">("day");
+  const [view, setView] = useState<View>("day");
   const [date, setDate] = useState(today);
   const [saving, setSaving] = useState(false);
   const viewProps = { today, date, setDate, saving, setSaving };
+
+  function openDay(nextDate: string) {
+    setDate(nextDate);
+    setView("day");
+  }
 
   return (
     <>
       <AppPageHeader title="To Do List">
         <div role="group" aria-label="Chế độ xem" className="inline-flex gap-1 rounded-xl border border-border bg-surface p-1">
-          {(["day", "week"] as const).map((option) => (
+          {views.map((option) => (
             <button
-              key={option}
+              key={option.value}
               type="button"
-              aria-pressed={view === option}
+              aria-pressed={view === option.value}
               disabled={saving}
-              onClick={() => setView(option)}
+              onClick={() => setView(option.value)}
               className={clsx(
                 "min-h-9 rounded-lg px-3 text-sm font-bold transition-colors focus-visible:outline-2 focus-visible:outline-mint disabled:opacity-50",
-                view === option ? "bg-mint/15 text-mint-soft" : "text-text-muted hover:bg-surface-elevated hover:text-text",
+                view === option.value ? "bg-mint/15 text-mint-soft" : "text-text-muted hover:bg-surface-elevated hover:text-text",
               )}
             >
-              {option === "day" ? "Ngày" : "Tuần"}
+              {option.label}
             </button>
           ))}
         </div>
       </AppPageHeader>
       {view === "day" ? (
         <DayView {...viewProps} />
+      ) : view === "week" ? (
+        <WeekView {...viewProps} openDay={openDay} />
       ) : (
-        <WeekView {...viewProps} openDay={(nextDate) => { setDate(nextDate); setView("day"); }} />
+        <ReviewHistory openDay={openDay} />
       )}
     </>
   );
@@ -339,6 +396,7 @@ function DayView({ today, date, setDate, saving, setSaving }: ChecklistViewProps
                 : "Ngày này chưa có tiền thưởng"}
             </p>
           </section>
+          <DayReviewEditor key={date} date={date} review={data.review} save={save} />
         </fieldset>
       ) : !error && (
         <p role="status" className="app-panel p-5 text-sm text-text-muted">
@@ -374,9 +432,12 @@ function WeekView({ today, date, setDate, saving, setSaving, openDay }: Checklis
   const previousWeek = offsetDate(weekStart, -7);
   const nextWeek = offsetDate(weekStart, 7);
   const { data, error, save, clear, retry } = useChecklistData(weekStart, readWeek, setSaving);
+  const [reviewDate, setReviewDate] = useState<string | null>(null);
+  const reviewOf = (day: string) => data?.reviews.find((review) => review.checklist_date === day) ?? null;
 
   function goToWeek(nextDate: string | null) {
     if (!nextDate || startOfWeek(nextDate) === weekStart) return;
+    setReviewDate(null);
     clear();
     setDate(nextDate);
   }
@@ -424,7 +485,8 @@ function WeekView({ today, date, setDate, saving, setSaving, openDay }: Checklis
           {weekdays.map((weekday, index) => {
             const day = offsetDate(weekStart, index);
             const isToday = day === today;
-            const tasks = data?.filter((task) => task.checklist_date === day);
+            const tasks = data?.tasks.filter((task) => task.checklist_date === day);
+            const review = day ? reviewOf(day) : null;
             return (
               <section key={weekday} className="app-panel flex flex-col gap-2 p-2" aria-label={day ? `${weekday}, ${displayDate(day)}` : weekday}>
                 <h3 className={clsx("rounded-lg text-sm font-bold", isToday ? "bg-mint/15 text-mint-soft" : "bg-surface-elevated text-text")}>
@@ -445,11 +507,46 @@ function WeekView({ today, date, setDate, saving, setSaving, openDay }: Checklis
                   )}
                 </h3>
                 {day && tasks && <TaskEditor date={day} tasks={tasks} save={save} compact />}
+                {day && data && (
+                  <button
+                    type="button"
+                    aria-label={`${review ? "Xem đánh giá" : "Thêm đánh giá"} ngày ${displayDate(day)}`}
+                    onClick={() => setReviewDate(day)}
+                    className={clsx(
+                      "mt-auto flex min-h-9 items-center justify-center gap-1 rounded-lg px-2 text-xs font-bold focus-visible:outline-2 focus-visible:outline-mint",
+                      review
+                        ? "bg-gold/10 text-gold-soft hover:bg-gold/20"
+                        : "border border-dashed border-border text-text-muted hover:bg-surface-elevated hover:text-text",
+                    )}
+                  >
+                    <span aria-hidden="true">{review ? "📝" : "+"}</span>
+                    {review ? "Đã đánh giá" : "Đánh giá"}
+                  </button>
+                )}
               </section>
             );
           })}
         </fieldset>
       </div>
+
+      <Modal
+        open={reviewDate !== null && data !== null}
+        onClose={() => { if (!saving) setReviewDate(null); }}
+        title={reviewDate ? `Đánh giá ${formatFriendlyDate(new Date(`${reviewDate}T00:00:00`))}/${reviewDate.slice(0, 4)}` : "Đánh giá ngày"}
+      >
+        {reviewDate && (
+          <fieldset disabled={saving} aria-busy={saving} className="min-w-0">
+            <ReviewForm
+              key={reviewDate}
+              date={reviewDate}
+              review={reviewOf(reviewDate)}
+              save={save}
+              onSaved={() => setReviewDate(null)}
+              stacked
+            />
+          </fieldset>
+        )}
+      </Modal>
     </div>
   );
 }
@@ -581,5 +678,212 @@ function TaskEditor({ date, tasks, save, compact = false }: {
         </button>
       </form>
     </>
+  );
+}
+
+function DayReviewEditor({ date, review, save }: {
+  date: string;
+  review: DayReview | null;
+  save: Save;
+}) {
+  return (
+    <section className="app-panel p-4 sm:p-5 @xl/page:col-span-2">
+      <h2 className="font-display text-xl font-bold text-text">Đánh giá ngày</h2>
+      <p className="mt-1 text-sm text-text-muted">Nhìn lại ngày này để ngày mai làm tốt hơn.</p>
+      <div className="mt-4">
+        <ReviewForm date={date} review={review} save={save} />
+      </div>
+    </section>
+  );
+}
+
+function ReviewForm({ date, review, save, onSaved, stacked = false }: {
+  date: string;
+  review: DayReview | null;
+  save: Save;
+  onSaved?: () => void;
+  stacked?: boolean;
+}) {
+  const [achievedDraft, setAchievedDraft] = useState<string | null>(null);
+  const [improveDraft, setImproveDraft] = useState<string | null>(null);
+  const achieved = achievedDraft ?? review?.achieved ?? "";
+  const improve = improveDraft ?? review?.improve ?? "";
+  const changed =
+    achieved.trim() !== (review?.achieved ?? "") || improve.trim() !== (review?.improve ?? "");
+
+  function saveReview(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!changed) return;
+    const nextAchieved = achieved.trim();
+    const nextImprove = improve.trim();
+    const supabase = createClient();
+    void save(
+      () => nextAchieved || nextImprove
+        ? supabase.from("checklist_reviews").upsert(
+            { checklist_date: date, achieved: nextAchieved, improve: nextImprove, updated_at: new Date().toISOString() },
+            { onConflict: "user_id,checklist_date" },
+          )
+        : supabase.from("checklist_reviews").delete().eq("checklist_date", date),
+      () => {
+        setAchievedDraft(null);
+        setImproveDraft(null);
+        onSaved?.();
+      },
+    );
+  }
+
+  return (
+    <form onSubmit={saveReview} className="space-y-3">
+      <div className={clsx("grid gap-3", !stacked && "@xl/page:grid-cols-2")}>
+        <ReviewField
+          label="Những gì đã đạt được"
+          tone="mint"
+          value={achieved}
+          placeholder="Hôm nay mình đã làm tốt điều gì?"
+          onChange={setAchievedDraft}
+        />
+        <ReviewField
+          label="Những gì cần khắc phục"
+          tone="gold"
+          value={improve}
+          placeholder="Điều gì cần làm tốt hơn vào ngày mai?"
+          onChange={setImproveDraft}
+        />
+      </div>
+      <div className="flex justify-end">
+        <button type="submit" disabled={!changed} className={buttonClass}>
+          Lưu đánh giá
+        </button>
+      </div>
+    </form>
+  );
+}
+
+function ReviewField({ label, tone, value, placeholder, onChange }: {
+  label: string;
+  tone: "mint" | "gold";
+  value: string;
+  placeholder: string;
+  onChange: (value: string) => void;
+}) {
+  return (
+    <label className="block min-w-0">
+      <span className={clsx("mb-1.5 block text-sm font-bold", tone === "mint" ? "text-mint-soft" : "text-gold-soft")}>
+        {label}
+      </span>
+      <textarea
+        value={value}
+        rows={5}
+        maxLength={reviewMax}
+        placeholder={placeholder}
+        onChange={(event) => onChange(event.target.value)}
+        className={clsx(inputClass, "resize-y leading-relaxed")}
+      />
+    </label>
+  );
+}
+
+function ReviewHistory({ openDay }: { openDay: (date: string) => void }) {
+  const [entries, setEntries] = useState<ReviewEntry[] | null>(null);
+  const [hasMore, setHasMore] = useState(false);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [reload, setReload] = useState(0);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    readReviews(0, controller.signal).then(
+      (page) => {
+        if (controller.signal.aborted) return;
+        setEntries(page);
+        setHasMore(page.length === reviewPageSize);
+        setError(null);
+      },
+      () => {
+        if (!controller.signal.aborted) setError("Không tải được các đánh giá. Bạn thử lại nhé.");
+      },
+    );
+    return () => controller.abort();
+  }, [reload]);
+
+  async function loadMore() {
+    if (!entries || loadingMore) return;
+    setLoadingMore(true);
+    setError(null);
+    try {
+      const page = await readReviews(entries.length);
+      const seen = new Set(entries.map((entry) => entry.checklist_date));
+      setEntries([...entries, ...page.filter((entry) => !seen.has(entry.checklist_date))]);
+      setHasMore(page.length === reviewPageSize);
+    } catch {
+      setError("Không tải thêm được đánh giá. Bạn thử lại nhé.");
+    } finally {
+      setLoadingMore(false);
+    }
+  }
+
+  return (
+    <div className="space-y-4">
+      {error && (
+        <ChecklistError
+          message={error}
+          retry={entries ? undefined : () => { setError(null); setReload((count) => count + 1); }}
+        />
+      )}
+      {!entries ? (
+        !error && <p role="status" className="app-panel p-5 text-sm text-text-muted">Đang tải các đánh giá…</p>
+      ) : entries.length === 0 ? (
+        <p className="app-panel p-5 text-sm text-text-muted">
+          Chưa có đánh giá nào. Mở một ngày ở chế độ <strong className="text-text">Ngày</strong> và điền phần Đánh giá ngày nhé.
+        </p>
+      ) : (
+        <ol className="space-y-3">
+          {entries.map((entry) => (
+            <li key={entry.checklist_date} className="app-panel p-4 sm:p-5">
+              <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                <h2 className="font-display text-lg font-bold text-text">
+                  <time dateTime={entry.checklist_date}>
+                    {formatFriendlyDate(new Date(`${entry.checklist_date}T00:00:00`))}/{entry.checklist_date.slice(0, 4)}
+                  </time>
+                </h2>
+                <button type="button" onClick={() => openDay(entry.checklist_date)} className={shortcutClass}>
+                  Mở ngày này
+                </button>
+              </div>
+              <div className="grid gap-3 @xl/page:grid-cols-2">
+                <ReviewText label="Đã đạt được" tone="mint" text={entry.achieved} />
+                <ReviewText label="Cần khắc phục" tone="gold" text={entry.improve} />
+              </div>
+            </li>
+          ))}
+        </ol>
+      )}
+      {entries && hasMore && (
+        <div className="flex justify-center">
+          <button
+            type="button"
+            disabled={loadingMore}
+            onClick={() => void loadMore()}
+            className="rounded-xl px-4 py-2.5 text-sm font-bold text-text-muted ring-1 ring-border hover:bg-surface-elevated disabled:opacity-50"
+          >
+            {loadingMore ? "Đang tải…" : "Xem thêm"}
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function ReviewText({ label, tone, text }: { label: string; tone: "mint" | "gold"; text: string }) {
+  return (
+    <div className={clsx(
+      "min-w-0 rounded-xl border px-3 py-2.5",
+      tone === "mint" ? "border-mint/20 bg-mint/5" : "border-gold/20 bg-gold/5",
+    )}>
+      <h3 className={clsx("text-sm font-bold", tone === "mint" ? "text-mint-soft" : "text-gold-soft")}>{label}</h3>
+      <p className={clsx("mt-1 text-sm leading-relaxed whitespace-pre-line wrap-anywhere", text ? "text-text" : "text-text-muted italic")}>
+        {text || "Chưa ghi"}
+      </p>
+    </div>
   );
 }
