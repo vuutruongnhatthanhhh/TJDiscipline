@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import clsx from "clsx";
 
 const pageWidths = {
+  full: "max-w-[110rem]",
   wide: "max-w-6xl",
   standard: "max-w-4xl",
   narrow: "max-w-3xl",

@@ -12,7 +12,7 @@ export default async function ChecklistPage() {
   await connection();
 
   return (
-    <AppPage>
+    <AppPage width="full">
       <Checklist today={vnTodayISO()} />
     </AppPage>
   );

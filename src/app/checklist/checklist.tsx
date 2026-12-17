@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent, type PointerEvent as ReactPointerEvent } from "react";
 import clsx from "clsx";
 import { AppPageHeader } from "@/components/AppPage";
 import Modal from "@/components/Modal";
@@ -121,6 +121,7 @@ function readWeekTasks(weekStart: string, weekEnd: string, signal?: AbortSignal)
       .gte("checklist_date", weekStart)
       .lte("checklist_date", weekEnd)
       .order("checklist_date")
+      .order("position")
       .order("created_at")
       .order("id")
       .range(from, to);
@@ -480,7 +481,7 @@ function WeekView({ today, date, setDate, saving, setSaving, openDay }: Checklis
           key={weekStart}
           disabled={saving || !data}
           aria-busy={saving || (!data && !error)}
-          className="grid min-w-0 grid-cols-[repeat(7,minmax(9.25rem,1fr))] gap-2 @4xl/page:grid-cols-[repeat(7,minmax(8.25rem,1fr))]"
+          className="grid min-w-0 grid-cols-[repeat(7,minmax(11rem,1fr))] gap-2"
         >
           {weekdays.map((weekday, index) => {
             const day = offsetDate(weekStart, index);
@@ -585,6 +586,17 @@ function TaskEditor({ date, tasks, save, compact = false }: {
   const [title, setTitle] = useState("");
   // Reuse the ID when retrying an add whose response was lost.
   const taskId = useRef<string | null>(null);
+  // Thứ tự tạm thời khi đang kéo thả / chờ lưu, để danh sách không nhảy về thứ tự cũ.
+  const [order, setOrder] = useState<string[] | null>(null);
+  const [dragging, setDragging] = useState<string | null>(null);
+  const [editing, setEditing] = useState<{ id: string; title: string } | null>(null);
+  const listRef = useRef<HTMLUListElement>(null);
+
+  const byId = new Map(tasks.map((task) => [task.id, task]));
+  const shown = order && order.length === tasks.length && order.every((id) => byId.has(id))
+    ? order.map((id) => byId.get(id)!)
+    : tasks;
+  const canReorder = tasks.length > 1;
 
   function addTask(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -603,6 +615,84 @@ function TaskEditor({ date, tasks, save, compact = false }: {
     );
   }
 
+  function saveEdit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!editing) return;
+    const nextTitle = editing.title.trim();
+    if (!nextTitle) return;
+    if (nextTitle === byId.get(editing.id)?.title) {
+      setEditing(null);
+      return;
+    }
+    void save(
+      () => createClient().from("checklist_tasks").update({ title: nextTitle }).eq("id", editing.id),
+      () => setEditing(null),
+    );
+  }
+
+  async function commitOrder(ids: string[]) {
+    if (ids.join() === tasks.map((task) => task.id).join()) {
+      setOrder(null);
+      return;
+    }
+    setOrder(ids);
+    await save(() => createClient().rpc("reorder_checklist_tasks", { day: date, task_ids: ids }));
+    setOrder(null);
+  }
+
+  function moveBy(id: string, step: number) {
+    const ids = shown.map((task) => task.id);
+    const from = ids.indexOf(id);
+    const to = from + step;
+    if (from < 0 || to < 0 || to >= ids.length) return;
+    ids.splice(to, 0, ...ids.splice(from, 1));
+    void commitOrder(ids);
+  }
+
+  function startDrag(event: ReactPointerEvent<HTMLButtonElement>, id: string) {
+    if (event.button !== 0 || !canReorder) return;
+    event.preventDefault();
+    const handle = event.currentTarget;
+    handle.setPointerCapture(event.pointerId);
+    let ids = shown.map((task) => task.id);
+    setDragging(id);
+    setOrder(ids);
+
+    const move = (moveEvent: PointerEvent) => {
+      const others = Array.from(listRef.current?.children ?? [])
+        .filter((element): element is HTMLElement => element instanceof HTMLElement && element.dataset.id !== id);
+      let index = others.findIndex((element) => {
+        const rect = element.getBoundingClientRect();
+        return moveEvent.clientY < rect.top + rect.height / 2;
+      });
+      if (index < 0) index = others.length;
+      const next = ids.filter((taskId) => taskId !== id);
+      next.splice(index, 0, id);
+      if (next.join() !== ids.join()) {
+        ids = next;
+        setOrder(next);
+      }
+    };
+    const stop = (cancelled: boolean) => {
+      handle.removeEventListener("pointermove", move);
+      handle.removeEventListener("pointerup", drop);
+      handle.removeEventListener("pointercancel", cancel);
+      setDragging(null);
+      if (cancelled) setOrder(null);
+      else void commitOrder(ids);
+    };
+    const drop = () => stop(false);
+    const cancel = () => stop(true);
+    handle.addEventListener("pointermove", move);
+    handle.addEventListener("pointerup", drop);
+    handle.addEventListener("pointercancel", cancel);
+  }
+
+  const iconButtonClass = clsx(
+    "grid shrink-0 place-items-center rounded-lg text-text-muted focus-visible:ring-2 focus-visible:outline-none disabled:opacity-50",
+    compact ? "size-6 text-sm" : "size-9 text-base",
+  );
+
   return (
     <>
       {tasks.length === 0 ? (
@@ -610,43 +700,113 @@ function TaskEditor({ date, tasks, save, compact = false }: {
           Ngày này chưa có việc nào.
         </p>
       ) : (
-        <ul className={compact ? "space-y-0.5" : "mb-4 space-y-2"}>
-          {tasks.map((task) => (
-            <li key={task.id} className={clsx(
+        <ul ref={listRef} className={compact ? "space-y-0.5" : "mb-4 space-y-2"}>
+          {shown.map((task, index) => (
+            <li key={task.id} data-id={task.id} className={clsx(
               "flex",
-              compact ? "items-start gap-0.5" : "items-center gap-2 rounded-xl border border-border bg-background-soft pr-2",
+              compact ? "items-start gap-0.5 rounded-lg" : "items-center gap-1 rounded-xl border border-border bg-background-soft pr-1.5",
+              dragging === task.id && "relative z-10 bg-surface-elevated opacity-80 shadow-lg ring-1 ring-mint",
             )}>
-              <label className={clsx(
-                "flex min-w-0 flex-1 cursor-pointer",
-                compact ? "items-start gap-1.5 py-1" : "items-center gap-3 px-3 py-2.5",
-              )}>
-                <input
-                  type="checkbox"
-                  checked={task.completed}
-                  onChange={(event) => {
-                    const completed = event.target.checked;
-                    void save(() => createClient().from("checklist_tasks").update({ completed }).eq("id", task.id));
+              {canReorder && (
+                <button
+                  type="button"
+                  aria-label={`Kéo để sắp xếp: ${task.title}. Dùng phím mũi tên lên/xuống để di chuyển`}
+                  title="Kéo để sắp xếp"
+                  onPointerDown={(event) => startDrag(event, task.id)}
+                  onKeyDown={(event) => {
+                    if (event.key === "ArrowUp" && index > 0) {
+                      event.preventDefault();
+                      moveBy(task.id, -1);
+                    }
+                    if (event.key === "ArrowDown" && index < shown.length - 1) {
+                      event.preventDefault();
+                      moveBy(task.id, 1);
+                    }
                   }}
                   className={clsx(
-                    "shrink-0 accent-mint focus-visible:ring-2 focus-visible:ring-mint focus-visible:outline-none",
-                    compact ? "mt-0.5 size-4" : "size-5",
+                    "grid shrink-0 cursor-grab touch-none place-items-center rounded-lg text-text-faint select-none hover:text-text focus-visible:ring-2 focus-visible:ring-mint focus-visible:outline-none active:cursor-grabbing disabled:opacity-50",
+                    compact ? "mt-0.5 h-6 w-4 text-xs" : "ml-1 h-9 w-6 text-base",
                   )}
-                />
-                <span className={clsx("text-sm wrap-anywhere", task.completed ? "text-text-muted line-through" : "text-text")}>
-                  {task.title}
-                </span>
-              </label>
-              <button
-                type="button"
-                aria-label={`Xóa việc: ${task.title}`}
-                onClick={() => void save(() => createClient().from("checklist_tasks").delete().eq("id", task.id))}
-                className={clsx(
-                  "grid shrink-0 place-items-center rounded-lg text-text-muted hover:bg-sad/15 hover:text-sad-soft focus-visible:ring-2 focus-visible:ring-sad focus-visible:outline-none disabled:opacity-50",
-                  compact ? "size-6 text-base" : "size-9 text-xl",
-                )}
-              >
-                <span aria-hidden="true">×</span>
-              </button>
+                >
+                  <span aria-hidden="true">⠿</span>
+                </button>
+              )}
+              {editing?.id === task.id ? (
+                <form onSubmit={saveEdit} className={clsx("flex min-w-0 flex-1 items-center", compact ? "gap-0.5 py-0.5" : "gap-1.5 py-1.5", !canReorder && !compact && "pl-2")}>
+                  <label className="min-w-0 flex-1">
+                    <span className="sr-only">Sửa tên việc</span>
+                    <input
+                      value={editing.title}
+                      onChange={(event) => setEditing({ id: task.id, title: event.target.value })}
+                      onKeyDown={(event) => { if (event.key === "Escape") setEditing(null); }}
+                      required
+                      maxLength={200}
+                      autoFocus
+                      className={compact
+                        ? "min-h-7 w-full min-w-0 rounded-md border border-mint bg-background-soft px-1.5 text-sm text-text focus-visible:outline-none"
+                        : clsx(inputClass, "py-1.5")}
+                    />
+                  </label>
+                  <button
+                    type="submit"
+                    aria-label="Lưu tên việc"
+                    disabled={!editing.title.trim()}
+                    className={clsx(iconButtonClass, "text-mint-soft hover:bg-mint/15 focus-visible:ring-mint")}
+                  >
+                    <span aria-hidden="true">✓</span>
+                  </button>
+                  <button
+                    type="button"
+                    aria-label="Hủy sửa"
+                    onClick={() => setEditing(null)}
+                    className={clsx(iconButtonClass, "hover:bg-surface-elevated hover:text-text focus-visible:ring-mint")}
+                  >
+                    <span aria-hidden="true">↺</span>
+                  </button>
+                </form>
+              ) : (
+                <>
+                  <label className={clsx(
+                    "flex min-w-0 flex-1 cursor-pointer",
+                    compact ? "items-start gap-1.5 py-1" : "items-center gap-3 py-2.5",
+                    !compact && (canReorder ? "pl-1" : "pl-3"),
+                  )}>
+                    <input
+                      type="checkbox"
+                      checked={task.completed}
+                      onChange={(event) => {
+                        const completed = event.target.checked;
+                        void save(() => createClient().from("checklist_tasks").update({ completed }).eq("id", task.id));
+                      }}
+                      className={clsx(
+                        "shrink-0 accent-mint focus-visible:ring-2 focus-visible:ring-mint focus-visible:outline-none",
+                        compact ? "mt-0.5 size-4" : "size-5",
+                      )}
+                    />
+                    <span className={clsx("text-sm wrap-anywhere", task.completed ? "text-text-muted line-through" : "text-text")}>
+                      {task.title}
+                    </span>
+                  </label>
+                  <button
+                    type="button"
+                    aria-label={`Sửa việc: ${task.title}`}
+                    title="Sửa"
+                    onClick={() => setEditing({ id: task.id, title: task.title })}
+                    className={clsx(iconButtonClass, "hover:bg-mint/15 hover:text-mint-soft focus-visible:ring-mint")}
+                  >
+                    <span aria-hidden="true">✎</span>
+                  </button>
+                  <button
+                    type="button"
+                    aria-label={`Xóa việc: ${task.title}`}
+                    title="Xóa"
+                    onClick={() => void save(() => createClient().from("checklist_tasks").delete().eq("id", task.id))}
+                    className={clsx(iconButtonClass, "hover:bg-sad/15 hover:text-sad-soft focus-visible:ring-sad", compact ? "text-base" : "text-xl")}
+                  >
+                    <span aria-hidden="true">×</span>
+                  </button>
+                </>
+              )}
             </li>
           ))}
         </ul>
