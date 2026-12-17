@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, type FormEvent, type PointerEvent as React
 import clsx from "clsx";
 import { AppPageHeader } from "@/components/AppPage";
 import Modal from "@/components/Modal";
+import ConfirmModal from "@/components/habits/ConfirmModal";
 import { fetchRows } from "@/lib/data/finance/fetch-rows";
 import { formatFriendlyDate } from "@/lib/date";
 import { createClient } from "@/lib/supabase/client";
@@ -590,6 +591,8 @@ function TaskEditor({ date, tasks, save, compact = false }: {
   const [order, setOrder] = useState<string[] | null>(null);
   const [dragging, setDragging] = useState<string | null>(null);
   const [editing, setEditing] = useState<{ id: string; title: string } | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<ChecklistTask | null>(null);
+  const [deleting, setDeleting] = useState(false);
   const listRef = useRef<HTMLUListElement>(null);
 
   const byId = new Map(tasks.map((task) => [task.id, task]));
@@ -628,6 +631,14 @@ function TaskEditor({ date, tasks, save, compact = false }: {
       () => createClient().from("checklist_tasks").update({ title: nextTitle }).eq("id", editing.id),
       () => setEditing(null),
     );
+  }
+
+  async function confirmDelete() {
+    if (!deleteTarget || deleting) return;
+    setDeleting(true);
+    await save(() => createClient().from("checklist_tasks").delete().eq("id", deleteTarget.id));
+    setDeleting(false);
+    setDeleteTarget(null);
   }
 
   async function commitOrder(ids: string[]) {
@@ -800,7 +811,7 @@ function TaskEditor({ date, tasks, save, compact = false }: {
                     type="button"
                     aria-label={`Xóa việc: ${task.title}`}
                     title="Xóa"
-                    onClick={() => void save(() => createClient().from("checklist_tasks").delete().eq("id", task.id))}
+                    onClick={() => setDeleteTarget(task)}
                     className={clsx(iconButtonClass, "hover:bg-sad/15 hover:text-sad-soft focus-visible:ring-sad", compact ? "text-base" : "text-xl")}
                   >
                     <span aria-hidden="true">×</span>
@@ -837,6 +848,17 @@ function TaskEditor({ date, tasks, save, compact = false }: {
           {compact ? "+" : "Thêm việc"}
         </button>
       </form>
+
+      <ConfirmModal
+        open={deleteTarget !== null}
+        title="Xóa việc này?"
+        confirmLabel="Xóa"
+        busy={deleting}
+        onCancel={() => { if (!deleting) setDeleteTarget(null); }}
+        onConfirm={() => void confirmDelete()}
+      >
+        Việc <strong className="text-text">“{deleteTarget?.title}”</strong> sẽ bị xóa khỏi ngày {displayDate(date)}. Không thể hoàn tác.
+      </ConfirmModal>
     </>
   );
 }
