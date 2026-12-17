@@ -20,6 +20,7 @@ type ChecklistData = {
 };
 type ReviewEntry = DayReview & { checklist_date: string };
 type View = "day" | "week" | "review";
+type Streak = { current: number; best: number; todayDone: boolean };
 type WeekTask = ChecklistTask & { checklist_date: string };
 type WeekData = { tasks: WeekTask[]; reviews: ReviewEntry[] };
 type ChecklistResult<T> = { key: string; data: T | null; error: string | null };
@@ -196,7 +197,13 @@ function useChecklistData<T>(
 export default function Checklist({ today }: { today: string }) {
   const [view, setView] = useState<View>("day");
   const [date, setDate] = useState(today);
-  const [saving, setSaving] = useState(false);
+  const [saving, setSavingState] = useState(false);
+  // Mỗi lần lưu xong thì tải lại streak, vì đánh dấu / thêm / xóa việc đều có thể đổi streak.
+  const [streakVersion, setStreakVersion] = useState(0);
+  const setSaving = (next: boolean) => {
+    setSavingState(next);
+    if (!next) setStreakVersion((version) => version + 1);
+  };
   const viewProps = { today, date, setDate, saving, setSaving };
 
   function openDay(nextDate: string) {
@@ -207,22 +214,25 @@ export default function Checklist({ today }: { today: string }) {
   return (
     <>
       <AppPageHeader title="To Do List">
-        <div role="group" aria-label="Chế độ xem" className="inline-flex gap-1 rounded-xl border border-border bg-surface p-1">
-          {views.map((option) => (
-            <button
-              key={option.value}
-              type="button"
-              aria-pressed={view === option.value}
-              disabled={saving}
-              onClick={() => setView(option.value)}
-              className={clsx(
-                "min-h-9 rounded-lg px-3 text-sm font-bold transition-colors focus-visible:outline-2 focus-visible:outline-mint disabled:opacity-50",
-                view === option.value ? "bg-mint/15 text-mint-soft" : "text-text-muted hover:bg-surface-elevated hover:text-text",
-              )}
-            >
-              {option.label}
-            </button>
-          ))}
+        <div className="flex flex-wrap items-center gap-2">
+          <StreakBadge version={streakVersion} />
+          <div role="group" aria-label="Chế độ xem" className="inline-flex gap-1 rounded-xl border border-border bg-surface p-1">
+            {views.map((option) => (
+              <button
+                key={option.value}
+                type="button"
+                aria-pressed={view === option.value}
+                disabled={saving}
+                onClick={() => setView(option.value)}
+                className={clsx(
+                  "min-h-9 rounded-lg px-3 text-sm font-bold transition-colors focus-visible:outline-2 focus-visible:outline-mint disabled:opacity-50",
+                  view === option.value ? "bg-mint/15 text-mint-soft" : "text-text-muted hover:bg-surface-elevated hover:text-text",
+                )}
+              >
+                {option.label}
+              </button>
+            ))}
+          </div>
         </div>
       </AppPageHeader>
       {view === "day" ? (
@@ -663,13 +673,16 @@ function TaskEditor({ date, tasks, save, compact = false }: {
   function startDrag(event: ReactPointerEvent<HTMLButtonElement>, id: string) {
     if (event.button !== 0 || !canReorder) return;
     event.preventDefault();
-    const handle = event.currentTarget;
-    handle.setPointerCapture(event.pointerId);
+    // Nghe trên window chứ không dùng pointer capture trên tay cầm: khi kéo xuống,
+    // React di chuyển chính dòng đang kéo trong DOM nên tay cầm mất capture và
+    // có lúc không nhận được pointerup, khiến thứ tự không được lưu.
+    const pointerId = event.pointerId;
     let ids = shown.map((task) => task.id);
     setDragging(id);
     setOrder(ids);
 
     const move = (moveEvent: PointerEvent) => {
+      if (moveEvent.pointerId !== pointerId) return;
       const others = Array.from(listRef.current?.children ?? [])
         .filter((element): element is HTMLElement => element instanceof HTMLElement && element.dataset.id !== id);
       let index = others.findIndex((element) => {
@@ -685,18 +698,22 @@ function TaskEditor({ date, tasks, save, compact = false }: {
       }
     };
     const stop = (cancelled: boolean) => {
-      handle.removeEventListener("pointermove", move);
-      handle.removeEventListener("pointerup", drop);
-      handle.removeEventListener("pointercancel", cancel);
+      window.removeEventListener("pointermove", move);
+      window.removeEventListener("pointerup", drop);
+      window.removeEventListener("pointercancel", cancel);
       setDragging(null);
       if (cancelled) setOrder(null);
       else void commitOrder(ids);
     };
-    const drop = () => stop(false);
-    const cancel = () => stop(true);
-    handle.addEventListener("pointermove", move);
-    handle.addEventListener("pointerup", drop);
-    handle.addEventListener("pointercancel", cancel);
+    const drop = (upEvent: PointerEvent) => {
+      if (upEvent.pointerId === pointerId) stop(false);
+    };
+    const cancel = (cancelEvent: PointerEvent) => {
+      if (cancelEvent.pointerId === pointerId) stop(true);
+    };
+    window.addEventListener("pointermove", move);
+    window.addEventListener("pointerup", drop);
+    window.addEventListener("pointercancel", cancel);
   }
 
   const iconButtonClass = clsx(
@@ -1066,6 +1083,54 @@ function ReviewText({ label, tone, text }: { label: string; tone: "mint" | "gold
       <p className={clsx("mt-1 text-sm leading-relaxed whitespace-pre-line wrap-anywhere", text ? "text-text" : "text-text-muted italic")}>
         {text || "Chưa ghi"}
       </p>
+    </div>
+  );
+}
+
+function StreakBadge({ version }: { version: number }) {
+  const [streak, setStreak] = useState<Streak | null>(null);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    createClient()
+      .rpc("get_checklist_streak")
+      .abortSignal(controller.signal)
+      .then(({ data, error }) => {
+        if (!controller.signal.aborted && !error && data) setStreak(data as Streak);
+      });
+    return () => controller.abort();
+  }, [version]);
+
+  const current = streak?.current ?? 0;
+  const status = !streak
+    ? "Đang tải…"
+    : streak.todayDone
+    ? "Hôm nay đã xong ✓"
+    : current > 0
+    ? "Hoàn thành hôm nay để giữ streak"
+    : "Hoàn thành hết việc hôm nay để bắt đầu";
+
+  return (
+    <div
+      aria-live="polite"
+      className={clsx(
+        "flex min-h-11 items-center gap-2.5 rounded-xl border px-3 py-1.5",
+        current > 0 ? "border-gold/30 bg-gold/10" : "border-border bg-surface",
+      )}
+    >
+      <span aria-hidden="true" className={clsx("text-2xl leading-none", current === 0 && "opacity-40 grayscale")}>🔥</span>
+      <div className="min-w-0">
+        <p className="text-sm leading-tight font-bold text-text">
+          <span className={clsx("font-display text-lg font-extrabold tabular-nums", current > 0 ? "text-gold" : "text-text-muted")}>
+            {streak ? current : "—"}
+          </span>{" "}
+          ngày liên tiếp
+          {streak && streak.best > 0 && (
+            <span className="ml-1.5 text-xs font-medium text-text-muted">· Kỷ lục {streak.best}</span>
+          )}
+        </p>
+        <p className="text-xs text-text-muted">{status}</p>
+      </div>
     </div>
   );
 }
