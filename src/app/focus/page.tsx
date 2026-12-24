@@ -5,7 +5,7 @@ import { vnTodayISO } from "@/lib/date";
 import Checklist from "./checklist";
 
 export const metadata: Metadata = {
-  title: "To Do List | TJDiscipline",
+  title: "To Do List | Focus | TJDiscipline",
 };
 
 export default async function ChecklistPage() {
