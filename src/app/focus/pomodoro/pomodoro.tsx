@@ -223,8 +223,8 @@ export default function Pomodoro({ today }: { today: string }) {
         </div>
 
         <div className="mt-6 grid gap-4 border-t border-border pt-5 sm:grid-cols-2">
-          <Presets label="Thời gian tập trung" values={focusPresets} value={focusMinutes} disabled={!!timer?.running} onPick={(m) => choose("focus", m)} />
-          <Presets label="Thời gian nghỉ" values={breakPresets} value={breakMinutes} disabled={!!timer?.running} onPick={(m) => choose("break", m)} />
+          <Presets label="Thời gian tập trung" max={240} values={focusPresets} value={focusMinutes} disabled={!!timer?.running} onPick={(m) => choose("focus", m)} />
+          <Presets label="Thời gian nghỉ" max={120} values={breakPresets} value={breakMinutes} disabled={!!timer?.running} onPick={(m) => choose("break", m)} />
         </div>
       </section>
 
@@ -233,24 +233,36 @@ export default function Pomodoro({ today }: { today: string }) {
   );
 }
 
-function Presets({ label, values, value, disabled, onPick }: {
+function Presets({ label, values, value, max, disabled, onPick }: {
   label: string;
   values: number[];
   value: number;
+  max: number;
   disabled: boolean;
   onPick: (minutes: number) => void;
 }) {
+  // Giá trị đang gõ dở (có thể rỗng); null nghĩa là hiện giá trị đang chọn.
+  const [draft, setDraft] = useState<string | null>(null);
+  const custom = !values.includes(value);
+
+  function change(text: string) {
+    const clean = text.replace(/\D/g, "").slice(0, 3);
+    setDraft(clean);
+    const minutes = Number(clean);
+    if (clean && minutes >= 1 && minutes <= max) onPick(minutes);
+  }
+
   return (
     <div>
       <p className="mb-2 text-sm font-bold text-text-muted">{label}</p>
-      <div className="flex flex-wrap gap-2">
+      <div className="flex flex-wrap items-center gap-2">
         {values.map((m) => (
           <button
             key={m}
             type="button"
             disabled={disabled}
             aria-pressed={value === m}
-            onClick={() => onPick(m)}
+            onClick={() => { setDraft(null); onPick(m); }}
             className={clsx(
               "min-h-10 rounded-xl border px-3 text-sm font-bold transition-colors focus-visible:outline-2 focus-visible:outline-mint disabled:opacity-50",
               value === m ? "border-mint/40 bg-mint/10 text-mint-soft" : "border-border text-text-muted hover:bg-surface-elevated hover:text-text",
@@ -259,6 +271,23 @@ function Presets({ label, values, value, disabled, onPick }: {
             {m} phút
           </button>
         ))}
+        <label className="flex items-center gap-1.5 text-sm text-text-muted">
+          <input
+            type="text"
+            inputMode="numeric"
+            aria-label={`${label} tùy chỉnh (phút), từ 1 đến ${max}`}
+            placeholder="Khác"
+            disabled={disabled}
+            value={draft ?? (custom ? String(value) : "")}
+            onChange={(e) => change(e.target.value)}
+            onBlur={() => setDraft(null)}
+            className={clsx(
+              "min-h-10 w-16 rounded-xl border bg-background-soft px-2 text-center text-base text-text placeholder:text-text-muted focus-visible:border-mint focus-visible:outline-none disabled:opacity-50",
+              custom ? "border-mint/40" : "border-border",
+            )}
+          />
+          phút
+        </label>
       </div>
     </div>
   );
